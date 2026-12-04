@@ -1,390 +1,279 @@
 <!DOCTYPE html>
-<html lang="sr" class="light">
+<html lang="sr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SLIKE SA ZAVRŠENE INSTALACIJE - Online Popunjavanje & PDF</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+
   <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
           },
           colors: {
             brand: {
-              50: '#fef2f2',
-              100: '#fee2e2',
-              500: '#ef4444',
-              600: '#dc2626',
-              700: '#b91c1c',
-              800: '#991b1b',
-              900: '#7f1d1d',
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              400: '#fb7185',
+              500: '#f43f5e',
+              600: '#e11d48',
+              700: '#be123c',
+              800: '#9f1239',
+              900: '#881337',
+              950: '#4c0519',
             }
           }
         }
       }
-    }
+    };
   </script>
 
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Print & PDF A4 Landscape Styles -->
   <style>
-    /* Custom Scrollbar for horizontal tab navigation */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    /* Signature Canvas Touch Handling */
-    canvas.sig-pad {
-      touch-action: none;
-      cursor: crosshair;
-    }
-
-    /* ==========================================================================
-       PRINT / PDF EXPORT STYLES (A4 LANDSCAPE - MATCHING 21-SLIDE PPTX LAYOUT)
-       ========================================================================== */
-    #print-container {
-      display: none;
+    @media screen {
+      #print-document {
+        display: none;
+      }
     }
 
     @media print {
       @page {
         size: A4 landscape;
-        margin: 6mm;
+        margin: 8mm;
       }
 
-      html, body {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
         margin: 0 !important;
         padding: 0 !important;
-        background: #ffffff !important;
-        color: #000000 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-        font-family: 'Inter', sans-serif !important;
       }
 
-      /* Hide entire interactive UI */
-      #app-ui, #toast-container, #modal-overlay {
+      #app-shell,
+      #toast-container,
+      #confirm-modal {
         display: none !important;
       }
 
-      /* Show dedicated print container */
-      #print-container {
+      #print-document {
         display: block !important;
-        width: 100% !important;
+        width: 100%;
       }
 
-      .print-slide {
+      .pdf-slide-page {
         width: 100%;
-        height: 196mm; /* Fits A4 landscape height (210mm - 12mm margins - buffer) */
+        height: 192mm;
+        box-sizing: border-box;
         page-break-after: always;
         break-after: page;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        box-sizing: border-box;
-        padding: 4mm 6mm;
         border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 7mm 8mm;
         background: #ffffff;
-        position: relative;
         overflow: hidden;
       }
 
-      .print-slide:last-child {
+      .pdf-slide-page:last-child {
         page-break-after: auto;
         break-after: auto;
       }
+    }
 
-      .print-cover {
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-        border: 2px solid #b91c1c;
-      }
-
-      .print-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 2px solid #b91c1c;
-        padding-bottom: 2mm;
-        margin-bottom: 2.5mm;
-        flex-shrink: 0;
-      }
-
-      .print-header-title {
-        font-size: 13pt;
-        font-weight: 800;
-        color: #991b1b;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-      }
-
-      .print-header-meta {
-        font-size: 9pt;
-        font-weight: 600;
-        color: #334155;
-        text-align: right;
-      }
-
-      /* Photo Grids inside Print Slide */
-      .print-grid-6 {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        grid-template-rows: repeat(2, 1fr);
-        gap: 3mm;
-        flex: 1;
-        min-height: 0;
-      }
-
-      .print-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        grid-template-rows: 1fr;
-        gap: 4mm;
-        flex: 1;
-        min-height: 0;
-      }
-
-      .print-grid-2 {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        grid-template-rows: 1fr;
-        gap: 5mm;
-        flex: 1;
-        min-height: 0;
-      }
-
-      .print-slot {
-        border: 1px solid #94a3b8;
-        border-radius: 3px;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        background: #f8fafc;
-        min-height: 0;
-      }
-
-      .print-slot-img-wrap {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #f1f5f9;
-        overflow: hidden;
-        min-height: 0;
-        padding: 1mm;
-      }
-
-      .print-slot-img-wrap img {
-        max-width: 100%;
-        max-height: 100%;
-        width: auto;
-        height: auto;
-        object-fit: contain;
-      }
-
-      .print-slot-empty {
-        color: #94a3b8;
-        font-size: 8.5pt;
-        font-style: italic;
-      }
-
-      .print-slot-caption {
-        background: #ffffff;
-        border-top: 1px solid #cbd5e1;
-        padding: 1.5mm 2mm;
-        font-size: 7.5pt;
-        font-weight: 600;
-        color: #0f172a;
-        line-height: 1.2;
-        flex-shrink: 0;
-      }
-
-      /* Zapisnik Print Table */
-      .print-zapisnik-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 8.5pt;
-        margin-bottom: 2.5mm;
-      }
-
-      .print-zapisnik-table th {
-        background-color: #991b1b !important;
-        color: #ffffff !important;
-        font-weight: 700;
-        text-align: left;
-        padding: 1.5mm 2.5mm;
-        border: 1px solid #7f1d1d;
-        text-transform: uppercase;
-        font-size: 8.5pt;
-      }
-
-      .print-zapisnik-table td {
-        border: 1px solid #94a3b8;
-        padding: 1.4mm 2.5mm;
-        color: #0f172a;
-      }
-
-      .print-zapisnik-table td.label-col {
-        width: 48%;
-        font-weight: 600;
-        background-color: #f8fafc !important;
-      }
-
-      .print-zapisnik-table td.zaduz-col {
-        width: 12%;
-        text-align: center;
-        font-weight: 700;
-        color: #475569;
-        background-color: #f1f5f9 !important;
-      }
-
-      .print-zapisnik-table td.val-col {
-        width: 40%;
-        font-weight: 500;
-      }
-
-      .print-footer {
-        display: flex;
-        justify-content: space-between;
-        font-size: 7pt;
-        color: #64748b;
-        border-top: 1px solid #e2e8f0;
-        padding-top: 1mm;
-        margin-top: 1.5mm;
-        flex-shrink: 0;
-      }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
     }
   </style>
 </head>
-
-<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-brand-600 selection:text-white">
 
   <!-- ========================================================================
-       INTERACTIVE APPLICATION UI
+       INTERACTIVE WEB APPLICATION SHELL
        ======================================================================== -->
-  <div id="app-ui" class="flex flex-col min-h-screen">
-    
-    <!-- TOP STICKY HEADER -->
-    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+  <div id="app-shell" class="min-h-screen flex flex-col">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-xs">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        
-        <!-- Brand & Title -->
+
+        <!-- Title & Site Badge -->
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-brand-700 text-white flex items-center justify-center shrink-0 shadow-sm">
             <i data-lucide="radio-tower" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate text-slate-900 dark:text-white">
-              SLIKE SA ZAVRŠENE INSTALACIJE
-            </h1>
-            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-              <span id="header-site-badge" class="font-semibold text-brand-700 dark:text-brand-400">Site ID: —</span>
-              <span>•</span>
-              <span id="save-status" class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Sačuvano lokalno
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                SLIKE SA ZAVRŠENE INSTALACIJE
+              </h1>
+              <span id="header-site-badge" class="hidden md:inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-brand-50 dark:bg-brand-950/70 text-brand-700 dark:text-brand-400 border border-brand-200 dark:border-brand-800">
+                Site ID: —
+              </span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="photo-progress-text" class="font-semibold text-slate-700 dark:text-slate-300">0 / 88 slika</span>
+              <span id="save-status" class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Spremno
               </span>
             </div>
           </div>
         </div>
 
-        <!-- Global Progress & Action Buttons -->
+        <!-- Primary Action Buttons -->
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <!-- Photo Counter Pill -->
-          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
-            <i data-lucide="camera" class="w-3.5 h-3.5 text-brand-600"></i>
-            <span id="photo-progress-text">0 / 88 slika</span>
-          </div>
-
           <!-- Theme Toggle -->
-          <button onclick="toggleTheme()" title="Promeni temu (Svetla/Tamna)" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <button
+            type="button"
+            onclick="toggleDarkMode()"
+            title="Promeni svetlu / tamnu temu"
+            class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+          >
             <i data-lucide="sun-moon" class="w-4 h-4"></i>
           </button>
 
-          <!-- JSON Backup Dropdown / Buttons -->
-          <button onclick="exportJSON()" title="Sačuvaj projekat kao JSON fajl" class="p-2 sm:px-3 sm:py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="download" class="w-4 h-4 text-sky-600"></i>
-            <span class="hidden sm:inline">Sačuvaj JSON</span>
+          <!-- Export JSON Backup -->
+          <button
+            type="button"
+            onclick="exportProjectJson()"
+            title="Sačuvaj rezervnu kopiju (.json)"
+            class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition"
+          >
+            <i data-lucide="download" class="w-4 h-4 text-slate-500"></i>
+            <span class="hidden sm:inline">Backup</span>
           </button>
 
-          <label title="Učitaj projekat iz JSON fajla" class="cursor-pointer p-2 sm:px-3 sm:py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i>
-            <span class="hidden sm:inline">Učitaj JSON</span>
-            <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+          <!-- Import JSON Backup -->
+          <label
+            title="Učitaj sačuvanu rezervnu kopiju (.json)"
+            class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition"
+          >
+            <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
+            <span class="hidden sm:inline">Učitaj</span>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importProjectJson(this.files[0]); this.value='';" />
           </label>
 
-          <!-- Primary Export to PDF Button -->
-          <button onclick="prepareAndPrintPDF()" class="px-3.5 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+          <!-- Merge JSON Backup (Dopuni prazna polja iz koleginog fajla) -->
+          <label
+            title="Spoji sa koleginim backup fajlom (.json) — dopunjava samo tvoja prazna polja bez brisanja tvojih slika"
+            class="px-2.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-semibold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer transition"
+          >
+            <i data-lucide="git-merge" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+            <span class="hidden sm:inline">Spoji</span>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="mergeProjectJson(this.files[0]); this.value='';" />
+          </label>
+
+          <!-- Reset All Button -->
+          <button
+            type="button"
+            onclick="openResetModal()"
+            title="Obriši sve podatke i započni novi izveštaj"
+            class="p-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-400 transition"
+          >
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Export to PDF Primary CTA -->
+          <button
+            type="button"
+            onclick="exportToPdf()"
+            class="px-3.5 sm:px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition"
+          >
             <i data-lucide="file-down" class="w-4 h-4"></i>
             <span>Exportuj u PDF</span>
           </button>
         </div>
       </div>
 
-      <!-- NAVIGATION TABS (7 LOGICAL SECTIONS) -->
-      <nav class="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
-        <div id="section-tabs" class="max-w-7xl mx-auto px-2 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5">
-          <!-- Rendered dynamically by JS -->
+      <!-- Section Navigation Bar -->
+      <nav class="border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80">
+        <div id="section-tabs" class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+          <!-- Populated dynamically -->
         </div>
       </nav>
     </header>
 
-    <!-- MAIN CONTENT WORKSPACE -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
-      <div id="section-content">
-        <!-- Active section content rendered dynamically by JS -->
-      </div>
+    <!-- Main Content Container -->
+    <main id="section-content" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6">
+      <!-- Active section rendered here -->
     </main>
 
-    <!-- FOOTER -->
-    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-        <p>Terenska aplikacija za izveštaj instalacije i zapisnik o demontaži (Offline podrška + Automatska kompresija slika).</p>
-        <button onclick="confirmResetAll()" class="text-rose-600 hover:text-rose-700 dark:text-rose-400 font-semibold inline-flex items-center gap-1">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Obriši sve podatke i započni novi sajt
-        </button>
-      </div>
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-3 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+      Automatsko lokalno čuvanje (IndexedDB) • Kompresija slika 1280px • A4 Landscape PDF Export
     </footer>
   </div>
 
   <!-- ========================================================================
-       DEDICATED PRINT / PDF CONTAINER (HIDDEN ON SCREEN, SHOWN ON @media print)
+       HIDDEN PRINT / PDF EXPORT CONTAINER (A4 LANDSCAPE 21-SLIDE LAYOUT)
        ======================================================================== -->
-  <div id="print-container"></div>
+  <div id="print-document"></div>
 
   <!-- ========================================================================
-       CUSTOM MODAL & TOAST NOTIFICATIONS (NO NATIVE alert() / confirm())
+       CUSTOM CONFIRMATION MODAL (NO NATIVE alert()/confirm())
        ======================================================================== -->
-  <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div id="modal-box" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-start gap-3">
-        <div id="modal-icon-wrap" class="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
-          <i data-lucide="info" class="w-5 h-5"></i>
+        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
-        <div class="flex-1">
-          <h3 id="modal-title" class="text-base font-bold text-slate-900 dark:text-white">Obaveštenje</h3>
-          <p id="modal-message" class="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Resetovanje celog izveštaja</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+            Da li ste sigurni da želite da obrišete sve unete podatke, fotografije i potpise? Ova akcija se ne može opozvati ukoliko prethodno niste preuzeli Backup (.json).
+          </p>
         </div>
       </div>
-      <div id="modal-actions" class="mt-5 flex justify-end gap-2"></div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+        >
+          Odustani
+        </button>
+        <button
+          type="button"
+          onclick="confirmResetAll()"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-sm transition"
+        >
+          Da, obriši sve
+        </button>
+      </div>
     </div>
   </div>
 
+  <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- ========================================================================
@@ -392,378 +281,339 @@
        ======================================================================== -->
   <script>
     /**
-     * COMPLETE 21-SLIDE TEMPLATE SPECIFICATION
-     * Exact mapping of every slide, photo slot (1-88), and Zapisnik o demontaži fields.
+     * 1. COMPLETE DATA MODEL OF THE 21-SLIDE PRESENTATION (SLOTS 1–88 + ZAPISNIK)
      */
     const SECTIONS = [
-      { id: 'cover', title: '1. Naslovna', shortTitle: 'Naslovna', icon: 'file-text', slides: [1] },
-      { id: 'kabinet', title: '2. Kabinet (Slajdovi 2–3)', shortTitle: 'Kabinet', icon: 'server', slides: [2, 3] },
-      { id: 'trase', title: '3. Trase i Labele (Slajdovi 4–7)', shortTitle: 'Trase i Labele', icon: 'git-branch', slides: [4, 5, 6, 7] },
-      { id: 'rru', title: '4. RRU Jedinice (Slajdovi 8–13)', shortTitle: 'RRU Jedinice', icon: 'cpu', slides: [8, 9, 10, 11, 12, 13] },
-      { id: 'antene', title: '5. Antene po Sektorima (Slajdovi 14–17)', shortTitle: 'Antene', icon: 'wifi', slides: [14, 15, 16, 17] },
-      { id: 'lokacija', title: '6. Lokacija i Kran (Slajdovi 18–19)', shortTitle: 'Lokacija & Kran', icon: 'map-pin', slides: [18, 19] },
-      { id: 'zapisnik', title: '7. Zapisnik o demontaži (Slajdovi 20–21)', shortTitle: 'Zapisnik', icon: 'clipboard-check', slides: [20, 21] }
+      { id: 'cover', title: '1. Naslovna strana', shortTitle: 'Naslovna', icon: 'file-text' },
+      { id: 'kabinet', title: '2. Kabinet (1–9)', shortTitle: 'Kabinet', icon: 'server' },
+      { id: 'trase', title: '3. Trase & Labele (10–20)', shortTitle: 'Trase', icon: 'cable' },
+      { id: 'rru', title: '4. RRU Jedinice (21–56)', shortTitle: 'RRU (1-12)', icon: 'cpu' },
+      { id: 'antene', title: '5. Antene po sektorima (57–80)', shortTitle: 'Antene', icon: 'radio' },
+      { id: 'lokacija', title: '6. Lokacija & Kran (81–88)', shortTitle: 'Lokacija', icon: 'map-pin' },
+      { id: 'zapisnik', title: '7. Zapisnik o demontaži', shortTitle: 'Zapisnik', icon: 'clipboard-check' }
     ];
 
     const SLIDE_DEFINITIONS = [
-      // Slide 1: Cover Page
       {
         slideNum: 1,
         section: 'cover',
         type: 'cover',
         title: 'SLIKE SA ZAVRŠENE INSTALACIJE',
-        subtitle: 'Naslovna strana izveštaja (Site ID & Site Name)',
-        defaultEnabled: true
+        subtitle: 'Osnovni podaci o lokaciji (Site ID i Site Name)'
       },
-      // Slide 2: KABINET (1-6)
       {
         slideNum: 2,
         section: 'kabinet',
         type: 'photos',
-        gridCols: 3,
         title: 'KABINET',
         subtitle: 'Pozicioniranje, fiksiranje, uzemljenje, unutrašnjost, DC distribucija i baterije',
-        defaultEnabled: true,
+        gridCols: 3,
         slots: [
-          { key: 'p1', num: '1.', label: 'Cele šine gde se vidi kako je pozicioniran kabinet na njoj' },
-          { key: 'p2', num: '2.', label: 'Fiksiranje kabineta za šinu/stolicu' },
-          { key: 'p3', num: '3.', label: 'Uzemljenje kabineta' },
-          { key: 'p4', num: '4.', label: 'Slika otvorenog kabineta gde se može videti kompletna unutrašnjost' },
-          { key: 'p5', num: '5.', label: 'DC distribucija sa označenim osiguračima koji napajaju potrošače' },
-          { key: 'p6', num: '6.', label: 'Baterijsko polje' }
+          { key: 's2_1', num: '1.', label: 'Cele šine gde se vidi kako je pozicioniran kabinet na njoj' },
+          { key: 's2_2', num: '2.', label: 'Fiksiranje kabineta za šinu/stolicu' },
+          { key: 's2_3', num: '3.', label: 'Uzemljenje kabineta' },
+          { key: 's2_4', num: '4.', label: 'Slika otvorenog kabineta gde se može videti kompletna unutrašnjost' },
+          { key: 's2_5', num: '5.', label: 'DC distribucija sa označenim osiguračima koji napajaju potrošače' },
+          { key: 's2_6', num: '6.', label: 'Baterijsko polje' }
         ]
       },
-      // Slide 3: KABINET - nastavak (7-9)
       {
         slideNum: 3,
         section: 'kabinet',
         type: 'photos',
-        gridCols: 3,
         title: 'KABINET (nastavak)',
-        subtitle: 'Prenos, BB jedinice i eksterni alarmi',
-        defaultEnabled: true,
+        subtitle: 'Prenos, Baseband jedinice i eksterni alarmi',
+        gridCols: 3,
         slots: [
-          { key: 'p7', num: '7.', label: 'Prenos (patch panel/link) sa kablom i labelom' },
-          { key: 'p8', num: '8.', label: 'BB-vi u kabinetu' },
-          { key: 'p9', num: '9.', label: 'EXT alarmi' }
+          { key: 's3_7', num: '7.', label: 'Prenos (patch panel/link) sa kablom i labelom' },
+          { key: 's3_8', num: '8.', label: 'BB-vi u kabinetu' },
+          { key: 's3_9', num: '9.', label: 'EXT alarmi' }
         ]
       },
-      // Slide 4: TRASE ANTENSKIH/DC/OPTIČKIH KABLOVA (10-15)
       {
         slideNum: 4,
         section: 'trase',
         type: 'photos',
-        gridCols: 3,
         title: 'TRASE ANTENSKIH/DC/OPTIČKIH KABLOVA',
-        subtitle: 'Opšte slike trase i trase po sektorima #1–#4',
-        defaultEnabled: true,
+        subtitle: 'Pregled trasa kablova i po sektorima #1–#4',
+        gridCols: 3,
         slots: [
-          { key: 'p10', num: '10.', label: 'Prva slika trase' },
-          { key: 'p11', num: '11.', label: 'Druga slika trase' },
-          { key: 'p12', num: '12.', label: 'Slika trase sektor #1' },
-          { key: 'p13', num: '13.', label: 'Slika trase sektor #2' },
-          { key: 'p14', num: '14.', label: 'Slika trase sektor #3' },
-          { key: 'p15', num: '15.', label: 'Slika trase sektor #4' }
+          { key: 's4_10', num: '10.', label: 'Prva slika trase' },
+          { key: 's4_11', num: '11.', label: 'Druga slika trase' },
+          { key: 's4_12', num: '12.', label: 'Slika trase sektor #1' },
+          { key: 's4_13', num: '13.', label: 'Slika trase sektor #2' },
+          { key: 's4_14', num: '14.', label: 'Slika trase sektor #3' },
+          { key: 's4_15', num: '15.', label: 'Slika trase sektor #4' }
         ]
       },
-      // Slide 5: LABELE NA KABLOVIMA (sve lokacije) (16-18)
       {
         slideNum: 5,
         section: 'trase',
         type: 'photos',
-        gridCols: 3,
         title: 'LABELE NA KABLOVIMA (sve lokacije)',
         subtitle: 'Obeležavanje kablova kod BB-a i na izlazu iz kabineta',
-        defaultEnabled: true,
+        gridCols: 3,
         slots: [
-          { key: 'p16', num: '16.', label: 'Kod BB – slika 1' },
-          { key: 'p17', num: '17.', label: 'Kod BB – slika 2' },
-          { key: 'p18', num: '18.', label: 'Na izlazu iz kabineta' }
+          { key: 's5_16', num: '16.', label: 'Kod BB – slika 1' },
+          { key: 's5_17', num: '17.', label: 'Kod BB – slika 2' },
+          { key: 's5_18', num: '18.', label: 'Na izlazu iz kabineta' }
         ]
       },
-      // Slide 6: LABELE NA KABLOVIMA (stub) (19-20 stub)
       {
         slideNum: 6,
         section: 'trase',
         type: 'photos',
-        gridCols: 2,
         title: 'LABELE NA KABLOVIMA (stub)',
-        subtitle: 'Popunjava se za stubne lokacije (vertikalna trasa)',
-        defaultEnabled: true,
+        subtitle: 'Popuniti ukoliko je lokacija tipa STUB (može se isključiti ako je Rooftop)',
+        gridCols: 2,
         slots: [
-          { key: 'p19_stub', num: '19.', label: 'Na početku vertikalne trase' },
-          { key: 'p20_stub', num: '20.', label: 'Na kraju vertikalne trase' }
+          { key: 's6_19', num: '19.', label: 'Na početku vertikalne trase' },
+          { key: 's6_20', num: '20.', label: 'Na kraju vertikalne trase' }
         ]
       },
-      // Slide 7: LABELE NA KABLOVIMA (rooftop) (19-20 rooftop)
       {
         slideNum: 7,
         section: 'trase',
         type: 'photos',
-        gridCols: 2,
         title: 'LABELE NA KABLOVIMA (rooftop)',
-        subtitle: 'Popunjava se za krovne lokacije (horizontalna trasa)',
-        defaultEnabled: true,
+        subtitle: 'Popuniti ukoliko je lokacija tipa ROOFTOP (može se isključiti ako je Stub)',
+        gridCols: 2,
         slots: [
-          { key: 'p19_roof', num: '19.', label: 'Na krivini horizontalne trase – slika 1' },
-          { key: 'p20_roof', num: '20.', label: 'Na krivini horizontalne trase – slika 2' }
+          { key: 's7_19', num: '19.', label: 'Na krivini horizontalne trase – slika 1' },
+          { key: 's7_20', num: '20.', label: 'Na krivini horizontalne trase – slika 2' }
         ]
       },
-      // Slide 8: RRUs #1-#6 (21-26)
       {
         slideNum: 8,
         section: 'rru',
         type: 'photos',
-        gridCols: 3,
         title: 'RRUs (jedna slika po jednom RRU-u) #1–#6',
         subtitle: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a (#1 do #6)',
-        defaultEnabled: true,
+        gridCols: 3,
         slots: [
-          { key: 'p21', num: '21.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #1' },
-          { key: 'p22', num: '22.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #2' },
-          { key: 'p23', num: '23.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #3' },
-          { key: 'p24', num: '24.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #4' },
-          { key: 'p25', num: '25.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #5' },
-          { key: 'p26', num: '26.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #6' }
+          { key: 's8_21', num: '21.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #1' },
+          { key: 's8_22', num: '22.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #2' },
+          { key: 's8_23', num: '23.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #3' },
+          { key: 's8_24', num: '24.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #4' },
+          { key: 's8_25', num: '25.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #5' },
+          { key: 's8_26', num: '26.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #6' }
         ]
       },
-      // Slide 9: RRUs #7-#12 (27-32)
       {
         slideNum: 9,
         section: 'rru',
         type: 'photos',
-        gridCols: 3,
         title: 'RRUs (jedna slika po jednom RRU-u) #7–#12',
         subtitle: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a (#7 do #12)',
-        defaultEnabled: true,
+        gridCols: 3,
         slots: [
-          { key: 'p27', num: '27.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #7' },
-          { key: 'p28', num: '28.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #8' },
-          { key: 'p29', num: '29.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #9' },
-          { key: 'p30', num: '30.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #10' },
-          { key: 'p31', num: '31.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #11' },
-          { key: 'p32', num: '32.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #12' }
+          { key: 's9_27', num: '27.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #7' },
+          { key: 's9_28', num: '28.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #8' },
+          { key: 's9_29', num: '29.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #9' },
+          { key: 's9_30', num: '30.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #10' },
+          { key: 's9_31', num: '31.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #11' },
+          { key: 's9_32', num: '32.', label: 'Instaliran RRU sa labelom sektora i serijskim brojem RRU-a #12' }
         ]
       },
-      // Slide 10: RRUs – donja strana #1-#6 (33-38)
       {
         slideNum: 10,
         section: 'rru',
         type: 'photos',
-        gridCols: 3,
         title: 'RRUs – donja strana (jedna slika po jednom RRU-u) #1–#6',
-        subtitle: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi (#1–#6)',
-        defaultEnabled: true,
+        subtitle: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi (#1 do #6)',
+        gridCols: 3,
         slots: [
-          { key: 'p33', num: '33.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #1' },
-          { key: 'p34', num: '34.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #2' },
-          { key: 'p35', num: '35.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #3' },
-          { key: 'p36', num: '36.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #4' },
-          { key: 'p37', num: '37.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #5' },
-          { key: 'p38', num: '38.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #6' }
+          { key: 's10_33', num: '33.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #1' },
+          { key: 's10_34', num: '34.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #2' },
+          { key: 's10_35', num: '35.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #3' },
+          { key: 's10_36', num: '36.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #4' },
+          { key: 's10_37', num: '37.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #5' },
+          { key: 's10_38', num: '38.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #6' }
         ]
       },
-      // Slide 11: RRUs – donja strana #7-#12 (39-44)
       {
         slideNum: 11,
         section: 'rru',
         type: 'photos',
-        gridCols: 3,
         title: 'RRUs – donja strana (jedna slika po jednom RRU-u) #7–#12',
-        subtitle: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi (#7–#12)',
-        defaultEnabled: true,
+        subtitle: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi (#7 do #12)',
+        gridCols: 3,
         slots: [
-          { key: 'p39', num: '39.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #7' },
-          { key: 'p40', num: '40.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #8' },
-          { key: 'p41', num: '41.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #9' },
-          { key: 'p42', num: '42.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #10' },
-          { key: 'p43', num: '43.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #11' },
-          { key: 'p44', num: '44.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #12' }
+          { key: 's11_39', num: '39.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #7' },
+          { key: 's11_40', num: '40.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #8' },
+          { key: 's11_41', num: '41.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #9' },
+          { key: 's11_42', num: '42.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #10' },
+          { key: 's11_43', num: '43.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #11' },
+          { key: 's11_44', num: '44.', label: 'Vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi RRU-a #12' }
         ]
       },
-      // Slide 12: RRUs – Uzemljenje #1-#6 (45-50)
       {
         slideNum: 12,
         section: 'rru',
         type: 'photos',
-        gridCols: 3,
         title: 'RRUs – Uzemljenje (jedna slika po jednom RRU-u) #1–#6',
-        subtitle: 'Povezano uzemljenje RRU jedinica (#1 do #6)',
-        defaultEnabled: true,
+        subtitle: 'Povezano uzemljenje RRU-a (#1 do #6)',
+        gridCols: 3,
         slots: [
-          { key: 'p45', num: '45.', label: 'Povezano uzemljenje RRU-a #1' },
-          { key: 'p46', num: '46.', label: 'Povezano uzemljenje RRU-a #2' },
-          { key: 'p47', num: '47.', label: 'Povezano uzemljenje RRU-a #3' },
-          { key: 'p48', num: '48.', label: 'Povezano uzemljenje RRU-a #4' },
-          { key: 'p49', num: '49.', label: 'Povezano uzemljenje RRU-a #5' },
-          { key: 'p50', num: '50.', label: 'Povezano uzemljenje RRU-a #6' }
+          { key: 's12_45', num: '45.', label: 'Povezano uzemljenje RRU-a #1' },
+          { key: 's12_46', num: '46.', label: 'Povezano uzemljenje RRU-a #2' },
+          { key: 's12_47', num: '47.', label: 'Povezano uzemljenje RRU-a #3' },
+          { key: 's12_48', num: '48.', label: 'Povezano uzemljenje RRU-a #4' },
+          { key: 's12_49', num: '49.', label: 'Povezano uzemljenje RRU-a #5' },
+          { key: 's12_50', num: '50.', label: 'Povezano uzemljenje RRU-a #6' }
         ]
       },
-      // Slide 13: RRUs – Uzemljenje #7-#12 (51-56)
       {
         slideNum: 13,
         section: 'rru',
         type: 'photos',
-        gridCols: 3,
         title: 'RRUs – Uzemljenje (jedna slika po jednom RRU-u) #7–#12',
-        subtitle: 'Povezano uzemljenje RRU jedinica (#7 do #12)',
-        defaultEnabled: true,
+        subtitle: 'Povezano uzemljenje RRU-a (#7 do #12)',
+        gridCols: 3,
         slots: [
-          { key: 'p51', num: '51.', label: 'Povezano uzemljenje RRU-a #7' },
-          { key: 'p52', num: '52.', label: 'Povezano uzemljenje RRU-a #8' },
-          { key: 'p53', num: '53.', label: 'Povezano uzemljenje RRU-a #9' },
-          { key: 'p54', num: '54.', label: 'Povezano uzemljenje RRU-a #10' },
-          { key: 'p55', num: '55.', label: 'Povezano uzemljenje RRU-a #11' },
-          { key: 'p56', num: '56.', label: 'Povezano uzemljenje RRU-a #12' }
+          { key: 's13_51', num: '51.', label: 'Povezano uzemljenje RRU-a #7' },
+          { key: 's13_52', num: '52.', label: 'Povezano uzemljenje RRU-a #8' },
+          { key: 's13_53', num: '53.', label: 'Povezano uzemljenje RRU-a #9' },
+          { key: 's13_54', num: '54.', label: 'Povezano uzemljenje RRU-a #10' },
+          { key: 's13_55', num: '55.', label: 'Povezano uzemljenje RRU-a #11' },
+          { key: 's13_56', num: '56.', label: 'Povezano uzemljenje RRU-a #12' }
         ]
       },
-      // Slide 14: ANTENE – Sektor #1 (57-62)
       {
         slideNum: 14,
         section: 'antene',
         type: 'photos',
-        gridCols: 3,
         title: 'ANTENE – Sektor #1',
-        subtitle: 'Montaža, serijski broj, tilt, azimut, dno antene i panorama za Sektor #1',
-        defaultEnabled: true,
+        subtitle: 'Montažni kit, serijski broj, tilt, azimut, dno antene i panoramski snimak – Sektor #1',
+        gridCols: 3,
         slots: [
-          { key: 'p57', num: '57.', label: 'Instalirana antena sa montažnim kitom – sektor #1' },
-          { key: 'p58', num: '58.', label: 'Instalirana antena sa oznakom sektora i serijskim brojem – sektor #1' },
-          { key: 'p59', num: '59.', label: 'Potvrda mehaničkog tilta sa digitalnom labelom – sektor #1' },
-          { key: 'p60', num: '60.', label: 'Antena sa uređajem za merenje azimuta – sektor #1' },
-          { key: 'p61', num: '61.', label: 'Dno antene: vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi - sektor #1' },
-          { key: 'p62', num: '62.', label: 'Panoramski snimak – sektor #1' }
+          { key: 's14_57', num: '57.', label: 'Instalirana antena sa montažnim kitom – sektor #1' },
+          { key: 's14_58', num: '58.', label: 'Instalirana antena sa oznakom sektora i serijskim brojem – sektor #1' },
+          { key: 's14_59', num: '59.', label: 'Potvrda mehaničkog tilta sa digitalnom libelom – sektor #1' },
+          { key: 's14_60', num: '60.', label: 'Antena sa uređajem za merenje azimuta – sektor #1' },
+          { key: 's14_61', num: '61.', label: 'Dno antene: vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi - sektor #1' },
+          { key: 's14_62', num: '62.', label: 'Panoramski snimak – sektor #1' }
         ]
       },
-      // Slide 15: ANTENE – Sektor #2 (63-68)
       {
         slideNum: 15,
         section: 'antene',
         type: 'photos',
-        gridCols: 3,
         title: 'ANTENE – Sektor #2',
-        subtitle: 'Montaža, serijski broj, tilt, azimut, dno antene i panorama za Sektor #2',
-        defaultEnabled: true,
+        subtitle: 'Montažni kit, serijski broj, tilt, azimut, dno antene i panoramski snimak – Sektor #2',
+        gridCols: 3,
         slots: [
-          { key: 'p63', num: '63.', label: 'Instalirana antena sa montažnim kitom – sektor #2' },
-          { key: 'p64', num: '64.', label: 'Instalirana antena sa oznakom sektora i serijskim brojem – sektor #2' },
-          { key: 'p65', num: '65.', label: 'Potvrda mehaničkog tilta sa digitalnom labelom – sektor #2' },
-          { key: 'p66', num: '66.', label: 'Antena sa uređajem za merenje azimuta – sektor #2' },
-          { key: 'p67', num: '67.', label: 'Dno antene: vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi - sektor #2' },
-          { key: 'p68', num: '68.', label: 'Panoramski snimak – sektor #2' }
+          { key: 's15_63', num: '63.', label: 'Instalirana antena sa montažnim kitom – sektor #2' },
+          { key: 's15_64', num: '64.', label: 'Instalirana antena sa oznakom sektora i serijskim brojem – sektor #2' },
+          { key: 's15_65', num: '65.', label: 'Potvrda mehaničkog tilta sa digitalnom libelom – sektor #2' },
+          { key: 's15_66', num: '66.', label: 'Antena sa uređajem za merenje azimuta – sektor #2' },
+          { key: 's15_67', num: '67.', label: 'Dno antene: vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi - sektor #2' },
+          { key: 's15_68', num: '68.', label: 'Panoramski snimak – sektor #2' }
         ]
       },
-      // Slide 16: ANTENE – Sektor #3 (69-74)
       {
         slideNum: 16,
         section: 'antene',
         type: 'photos',
-        gridCols: 3,
         title: 'ANTENE – Sektor #3',
-        subtitle: 'Montaža, serijski broj, tilt, azimut, dno antene i panorama za Sektor #3',
-        defaultEnabled: true,
+        subtitle: 'Montažni kit, serijski broj, tilt, azimut, dno antene i panoramski snimak – Sektor #3',
+        gridCols: 3,
         slots: [
-          { key: 'p69', num: '69.', label: 'Instalirana antena sa montažnim kitom – sektor #3' },
-          { key: 'p70', num: '70.', label: 'Instalirana antena sa oznakom sektora i serijskim brojem – sektor #3' },
-          { key: 'p71', num: '71.', label: 'Potvrda mehaničkog tilta sa digitalnom labelom – sektor #3' },
-          { key: 'p72', num: '72.', label: 'Antena sa uređajem za merenje azimuta – sektor #3' },
-          { key: 'p73', num: '73.', label: 'Dno antene: vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi - sektor #3' },
-          { key: 'p74', num: '74.', label: 'Panoramski snimak – sektor #3' }
+          { key: 's16_69', num: '69.', label: 'Instalirana antena sa montažnim kitom – sektor #3' },
+          { key: 's16_70', num: '70.', label: 'Instalirana antena sa oznakom sektora i serijskim brojem – sektor #3' },
+          { key: 's16_71', num: '71.', label: 'Potvrda mehaničkog tilta sa digitalnom libelom – sektor #3' },
+          { key: 's16_72', num: '72.', label: 'Antena sa uređajem za merenje azimuta – sektor #3' },
+          { key: 's16_73', num: '73.', label: 'Dno antene: vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi - sektor #3' },
+          { key: 's16_74', num: '74.', label: 'Panoramski snimak – sektor #3' }
         ]
       },
-      // Slide 17: ANTENE – Sektor #4 (75-80)
       {
         slideNum: 17,
         section: 'antene',
         type: 'photos',
-        gridCols: 3,
         title: 'ANTENE – Sektor #4',
-        subtitle: 'Montaža, serijski broj, tilt, azimut, dno antene i panorama za Sektor #4',
-        defaultEnabled: true,
+        subtitle: 'Montažni kit, serijski broj, tilt, azimut, dno antene i panoramski snimak – Sektor #4',
+        gridCols: 3,
         slots: [
-          { key: 'p75', num: '75.', label: 'Instalirana antena sa montažnim kitom – sektor #4' },
-          { key: 'p76', num: '76.', label: 'Instalirana antena sa oznakom sektora i serijskim brojem – sektor #4' },
-          { key: 'p77', num: '77.', label: 'Potvrda mehaničkog tilta sa digitalnom labelom – sektor #4' },
-          { key: 'p78', num: '78.', label: 'Antena sa uređajem za merenje azimuta – sektor #4' },
-          { key: 'p79', num: '79.', label: 'Dno antene: vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi - sektor #4' },
-          { key: 'p80', num: '80.', label: 'Panoramski snimak – sektor #4' }
+          { key: 's17_75', num: '75.', label: 'Instalirana antena sa montažnim kitom – sektor #4' },
+          { key: 's17_76', num: '76.', label: 'Instalirana antena sa oznakom sektora i serijskim brojem – sektor #4' },
+          { key: 's17_77', num: '77.', label: 'Potvrda mehaničkog tilta sa digitalnom libelom – sektor #4' },
+          { key: 's17_78', num: '78.', label: 'Antena sa uređajem za merenje azimuta – sektor #4' },
+          { key: 's17_79', num: '79.', label: 'Dno antene: vidljivi i obeleženi prelazni, optički i napajački kablovi i neiskorišćeni portovi - sektor #4' },
+          { key: 's17_80', num: '80.', label: 'Panoramski snimak – sektor #4' }
         ]
       },
-      // Slide 18: LOKACIJA (81-85)
       {
         slideNum: 18,
         section: 'lokacija',
         type: 'photos',
-        gridCols: 3,
         title: 'LOKACIJA',
-        subtitle: 'Uži i širi kadar lokacije/prostorije i otvoreni RO.SP',
-        defaultEnabled: true,
+        subtitle: 'Uži i širi kadar lokacije/prostorije i otvoreni RO.SP razvodni orman',
+        gridCols: 3,
         slots: [
-          { key: 'p81', num: '81.', label: 'Uži kadar lokacije/prostorije – slika 1' },
-          { key: 'p82', num: '82.', label: 'Uži kadar lokacije/prostorije – slika 2' },
-          { key: 'p83', num: '83.', label: 'Otvoreni RO.SP sa vidljivo označenim pozicijama gde je povezan napajački kabinet' },
-          { key: 'p84', num: '84.', label: 'Širi kadar kompletne lokacije – slika 1' },
-          { key: 'p85', num: '85.', label: 'Širi kadar kompletne lokacije – slika 2' }
+          { key: 's18_81', num: '81.', label: 'Uži kadar lokacije/prostorije – slika 1' },
+          { key: 's18_82', num: '82.', label: 'Uži kadar lokacije/prostorije – slika 2' },
+          { key: 's18_83', num: '83.', label: 'Otvoreni RO.SP sa vidljivo označenim pozicijama gde je povezan napajački kabinet' },
+          { key: 's18_84', num: '84.', label: 'Širi kadar kompletne lokacije – slika 1' },
+          { key: 's18_85', num: '85.', label: 'Širi kadar kompletne lokacije – slika 2' }
         ]
       },
-      // Slide 19: KRAN (86-88)
       {
         slideNum: 19,
         section: 'lokacija',
         type: 'photos',
-        gridCols: 3,
         title: 'KRAN',
-        subtitle: 'Fotografije rada sa kranom (ukoliko je korišćen na lokaciji)',
-        defaultEnabled: true,
+        subtitle: 'Fotografije rada sa auto-dizalicom / kranom (isključiti ukoliko nije korišćen)',
+        gridCols: 3,
         slots: [
-          { key: 'p86', num: '86.', label: 'Slika krana 1' },
-          { key: 'p87', num: '87.', label: 'Slika krana 2' },
-          { key: 'p88', num: '88.', label: 'Slika krana 3' }
+          { key: 's19_86', num: '86.', label: 'Slika krana 1' },
+          { key: 's19_87', num: '87.', label: 'Slika krana 2' },
+          { key: 's19_88', num: '88.', label: 'Slika krana 3' }
         ]
       },
-      // Slide 20: ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (Deo 1: Opšti podaci + Ispravljački sistem)
       {
         slideNum: 20,
         section: 'zapisnik',
         type: 'zapisnik_1',
-        title: 'ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (Strana 1)',
-        subtitle: 'Opšti podaci i podaci o demontiranom ispravljačkom sistemu',
-        defaultEnabled: true
+        title: 'ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (Deo 1)',
+        subtitle: 'Opšti podaci i podaci o demontiranom ispravljačkom sistemu'
       },
-      // Slide 21: ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (Deo 2: Baterije + Potpisi)
       {
         slideNum: 21,
         section: 'zapisnik',
         type: 'zapisnik_2',
-        title: 'ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (Strana 2)',
-        subtitle: 'Podaci o demontiranim akumulatorskim baterijama i potpisi odgovornih lica',
-        defaultEnabled: true
+        title: 'ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (Deo 2)',
+        subtitle: 'Podaci o demontiranim akumulatorskim baterijama i potpisi'
       }
     ];
 
-    // Total photo slot count across all slides (1-18, 19-20 stub, 19-20 rooftop, 21-88 = 90 unique slots, 88 numbered)
     const TOTAL_SLOTS_COUNT = SLIDE_DEFINITIONS.reduce((acc, s) => acc + (s.slots ? s.slots.length : 0), 0);
 
     /**
-     * APPLICATION STATE
+     * 2. APPLICATION STATE & INDEXEDDB PERSISTENCE
      */
+    const DB_NAME = 'TelekomInstalacijaDB';
+    const DB_STORE = 'projectState';
+    const DB_KEY = 'currentReport';
+
     let appState = {
       activeSection: 'cover',
       siteId: '',
       siteName: '',
-      reportDate: new Date().toISOString().split('T')[0],
+      reportDate: new Date().toISOString().slice(0, 10),
       engineerName: '',
-      enabledSlides: {}, // { [slideNum]: boolean }
-      photos: {},        // { [slotKey]: { dataUrl: string, rotation: number, updatedAt: number } }
+      enabledSlides: SLIDE_DEFINITIONS.reduce((acc, s) => {
+        acc[s.slideNum] = true;
+        return acc;
+      }, {}),
+      photos: {},
       zapisnik: {
-        // OPŠTI PODACI
         izvrsnaJedinica: '',
         nazivObjekta: '',
         izvodjac: '',
         ugovor: '',
         datumDemontaze: '',
         napomenaSaLokacije: '',
-        // PODACI O DEMONTIRANOM ISPRAVLJAČKOM SISTEMU
         tipSistema: '',
         invBrojKabineta: '',
         invBrojSistema: '',
@@ -771,183 +621,131 @@
         invBrojModula: '',
         racunopolagacSistem: '',
         lokacijaUredjaja: '',
-        // PODACI O DEMONTIRANIM AKUMULATORSKIM BATERIJAMA
         tipBaterija: '',
         brojBlokova12V: '',
         invBrojBaterija: '',
         racunopolagacBaterije: '',
         lokacijaBaterija: '',
-        // SIGNATURES
         potpisTsIme: '',
-        potpisTsSig: '', // DataURL from canvas
+        potpisTsSig: '',
         potpisIzvodjacIme: '',
-        potpisIzvodjacSig: '' // DataURL from canvas
+        potpisIzvodjacSig: ''
       }
     };
 
-    // Initialize default enabled slides
-    SLIDE_DEFINITIONS.forEach(s => {
-      appState.enabledSlides[s.slideNum] = s.defaultEnabled;
-    });
-
-    /**
-     * INDEXEDDB PERSISTENCE LAYER (OFFLINE SAFE STORAGE FOR LARGE PHOTO SETS)
-     */
-    const DB_NAME = 'TelekomInstalacijaDB';
-    const DB_VERSION = 1;
-    const STORE_NAME = 'projectState';
-    let dbInstance = null;
     let saveTimeout = null;
 
-    function initIndexedDB() {
+    function openDB() {
       return new Promise((resolve, reject) => {
-        if (!window.indexedDB) {
-          console.warn('IndexedDB nije podržan u ovom pregledaču.');
-          resolve(null);
-          return;
+        try {
+          const request = indexedDB.open(DB_NAME, 1);
+          request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE);
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        } catch (e) {
+          reject(e);
         }
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = (event) => {
-          const db = event.target.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME);
-          }
-        };
-        request.onsuccess = (event) => {
-          dbInstance = event.target.result;
-          resolve(dbInstance);
-        };
-        request.onerror = (event) => {
-          console.error('Greška pri otvaranju IndexedDB:', event.target.error);
-          resolve(null);
-        };
       });
     }
 
-    async function loadStateFromDB() {
+    async function saveStateToDB() {
+      const statusEl = document.getElementById('save-status');
+      if (statusEl) {
+        statusEl.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Čuvanje...`;
+        if (window.lucide) lucide.createIcons({ root: statusEl });
+      }
       try {
-        const db = await initIndexedDB();
-        if (!db) return;
-        return new Promise((resolve) => {
-          const tx = db.transaction(STORE_NAME, 'readonly');
-          const store = tx.objectStore(STORE_NAME);
-          const req = store.get('currentProject');
-          req.onsuccess = () => {
-            if (req.result) {
-              // Merge loaded state safely with defaults
-              const saved = req.result;
-              appState = {
-                ...appState,
-                ...saved,
-                enabledSlides: { ...appState.enabledSlides, ...(saved.enabledSlides || {}) },
-                photos: saved.photos || {},
-                zapisnik: { ...appState.zapisnik, ...(saved.zapisnik || {}) }
-              };
-            }
-            resolve();
-          };
-          req.onerror = () => resolve();
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(appState, DB_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
         });
+        if (statusEl) {
+          statusEl.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Sačuvano lokalno`;
+          if (window.lucide) lucide.createIcons({ root: statusEl });
+        }
       } catch (err) {
-        console.error('Greška pri učitavanju iz baze:', err);
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="text-amber-600">Lokalna sesija</span>`;
+        }
       }
     }
 
     function scheduleAutoSave() {
-      updateSaveStatus('saving');
       if (saveTimeout) clearTimeout(saveTimeout);
-      saveTimeout = setTimeout(async () => {
-        await saveStateToDB();
-      }, 350);
+      saveTimeout = setTimeout(() => {
+        saveStateToDB();
+      }, 450);
     }
 
-    async function saveStateToDB() {
+    async function loadStateFromDB() {
       try {
-        if (!dbInstance) await initIndexedDB();
-        if (!dbInstance) {
-          updateSaveStatus('error');
-          return;
-        }
-        return new Promise((resolve) => {
-          const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
-          const store = tx.objectStore(STORE_NAME);
-          const req = store.put(appState, 'currentProject');
-          req.onsuccess = () => {
-            updateSaveStatus('saved');
-            resolve();
-          };
-          req.onerror = () => {
-            updateSaveStatus('error');
-            resolve();
-          };
+        const db = await openDB();
+        const saved = await new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const req = tx.objectStore(DB_STORE).get(DB_KEY);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
         });
+        if (saved && typeof saved === 'object') {
+          appState = {
+            ...appState,
+            ...saved,
+            enabledSlides: { ...appState.enabledSlides, ...(saved.enabledSlides || {}) },
+            photos: saved.photos || {},
+            zapisnik: { ...appState.zapisnik, ...(saved.zapisnik || {}) }
+          };
+        }
       } catch (err) {
-        console.error('Greška pri čuvanju:', err);
-        updateSaveStatus('error');
+        // Fallback silently in sandboxed iframes without IndexedDB
       }
-    }
-
-    function updateSaveStatus(status) {
-      const el = document.getElementById('save-status');
-      if (!el) return;
-      if (status === 'saving') {
-        el.className = 'inline-flex items-center gap-1 text-amber-600 dark:text-amber-400';
-        el.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Čuvanje...`;
-      } else if (status === 'saved') {
-        el.className = 'inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400';
-        el.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Sačuvano lokalno`;
-      } else {
-        el.className = 'inline-flex items-center gap-1 text-rose-600 dark:text-rose-400';
-        el.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Greška pri čuvanju`;
-      }
-      lucide.createIcons({ root: el });
     }
 
     /**
-     * CLIENT-SIDE IMAGE COMPRESSION & ROTATION ENGINE (HTML5 CANVAS)
-     * Resizes images to max 1280px width/height and JPEG quality 0.75
+     * 3. CLIENT-SIDE IMAGE COMPRESSION & ROTATION ENGINE
      */
-    function compressImageFile(file, maxDim = 1280, quality = 0.75) {
+    function compressImageFile(file, maxDimension = 1280, quality = 0.75) {
       return new Promise((resolve, reject) => {
         if (!file || !file.type.startsWith('image/')) {
           reject(new Error('Izabrani fajl nije validna slika.'));
           return;
         }
-
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = (event) => {
           const img = new Image();
           img.onload = () => {
-            try {
-              let width = img.width;
-              let height = img.height;
+            let width = img.width;
+            let height = img.height;
 
-              if (width > maxDim || height > maxDim) {
-                if (width > height) {
-                  height = Math.round((height * maxDim) / width);
-                  width = maxDim;
-                } else {
-                  width = Math.round((width * maxDim) / height);
-                  height = maxDim;
-                }
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
               }
-
-              const canvas = document.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext('2d');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, width, height);
-              ctx.drawImage(img, 0, 0, width, height);
-
-              const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
-              resolve(compressedDataUrl);
-            } catch (err) {
-              reject(err);
             }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+
+            resolve(canvas.toDataURL('image/jpeg', quality));
           };
-          img.onerror = () => reject(new Error('Neuspešno učitavanje slike.'));
-          img.src = e.target.result;
+          img.onerror = () => reject(new Error('Greška pri učitavanju slike.'));
+          img.src = event.target.result;
         };
         reader.onerror = () => reject(new Error('Greška pri čitanju fajla.'));
         reader.readAsDataURL(file);
@@ -958,43 +756,108 @@
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
-          try {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.height;
-            canvas.height = img.width;
-            const ctx = canvas.getContext('2d');
-            ctx.translate(canvas.width / 2, canvas.height / 2);
-            ctx.rotate((90 * Math.PI) / 180);
-            ctx.drawImage(img, -img.width / 2, -img.height / 2);
-            resolve(canvas.toDataURL('image/jpeg', 0.82));
-          } catch (err) {
-            reject(err);
-          }
+          const canvas = document.createElement('canvas');
+          canvas.width = img.height;
+          canvas.height = img.width;
+          const ctx = canvas.getContext('2d');
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate((90 * Math.PI) / 180);
+          ctx.drawImage(img, -img.width / 2, -img.height / 2);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
         };
-        img.onerror = reject;
+        img.onerror = () => reject(new Error('Rotacija slike nije uspela.'));
         img.src = dataUrl;
       });
     }
 
     /**
-     * PHOTO SLOT HANDLERS (UPLOAD, DROP, ROTATE, REMOVE)
+     * 4. PHOTO SLOT HANDLERS (SINGLE & SEQUENTIAL MULTI-FILE AUTO-FILL, DROP, ROTATE, REMOVE)
      */
-    async function handleSlotFileSelect(slotKey, file) {
-      if (!file) return;
-      try {
-        showToast('Kompresujem i obrađujem sliku...', 'info');
-        const compressed = await compressImageFile(file, 1280, 0.75);
-        appState.photos[slotKey] = {
-          dataUrl: compressed,
-          updatedAt: Date.now()
-        };
-        scheduleAutoSave();
-        updateHeaderStats();
-        renderActiveSection();
-        showToast('Slika uspešno dodata i kompresovana.', 'success');
-      } catch (err) {
-        console.error(err);
-        showToast(err.message || 'Greška prilikom obrade slike.', 'error');
+    function getOrderedActiveSlots() {
+      const ordered = [];
+      SLIDE_DEFINITIONS.forEach(slide => {
+        if (slide.type === 'photos' && slide.slots && appState.enabledSlides[slide.slideNum]) {
+          const sortedSlideSlots = [...slide.slots].sort((a, b) => {
+            const numA = parseInt(a.num, 10) || 0;
+            const numB = parseInt(b.num, 10) || 0;
+            return numA - numB;
+          });
+          sortedSlideSlots.forEach(slot => ordered.push(slot));
+        }
+      });
+      return ordered;
+    }
+
+    async function handleSlotFilesSelect(startSlotKey, fileList) {
+      const files = Array.from(fileList || []).filter(f => f && f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      if (files.length === 1) {
+        try {
+          showToast('Kompresujem i obrađujem sliku...', 'info');
+          const compressed = await compressImageFile(files[0], 1280, 0.75);
+          appState.photos[startSlotKey] = {
+            dataUrl: compressed,
+            updatedAt: Date.now()
+          };
+          scheduleAutoSave();
+          updateHeaderStats();
+          renderTabs();
+          renderActiveSection();
+          showToast('Slika uspešno dodata i kompresovana.', 'success');
+        } catch (err) {
+          showToast(err.message || 'Greška prilikom obrade slike.', 'error');
+        }
+        return;
+      }
+
+      const orderedSlots = getOrderedActiveSlots();
+      const startIndex = orderedSlots.findIndex(s => s.key === startSlotKey);
+      if (startIndex === -1) return;
+
+      const targetSlots = [orderedSlots[startIndex]];
+
+      for (let i = startIndex + 1; i < orderedSlots.length && targetSlots.length < files.length; i++) {
+        const candidate = orderedSlots[i];
+        if (!appState.photos[candidate.key] || !appState.photos[candidate.key].dataUrl) {
+          targetSlots.push(candidate);
+        }
+      }
+
+      showToast(`Obrađujem ${targetSlots.length} od ${files.length} izabranih slika...`, 'info');
+
+      const filledNums = [];
+      let errorCount = 0;
+
+      for (let i = 0; i < targetSlots.length; i++) {
+        const slot = targetSlots[i];
+        const file = files[i];
+        try {
+          const compressed = await compressImageFile(file, 1280, 0.75);
+          appState.photos[slot.key] = {
+            dataUrl: compressed,
+            updatedAt: Date.now()
+          };
+          filledNums.push('#' + slot.num.replace('.', ''));
+        } catch (err) {
+          errorCount++;
+        }
+      }
+
+      scheduleAutoSave();
+      updateHeaderStats();
+      renderTabs();
+      renderActiveSection();
+
+      if (filledNums.length > 0) {
+        const skippedCount = files.length - targetSlots.length;
+        let msg = `Automatski popunjeno ${filledNums.length} polja: ${filledNums.join(', ')}`;
+        if (skippedCount > 0) {
+          msg += ` (preostalih ${skippedCount} slika nije stalo jer nema više praznih polja)`;
+        }
+        showToast(msg, skippedCount > 0 ? 'info' : 'success', 5500);
+      } else if (errorCount > 0) {
+        showToast('Greška prilikom obrade izabranih slika.', 'error');
       }
     }
 
@@ -1016,6 +879,7 @@
       delete appState.photos[slotKey];
       scheduleAutoSave();
       updateHeaderStats();
+      renderTabs();
       renderActiveSection();
       showToast('Slika je uklonjena.', 'info');
     }
@@ -1034,12 +898,12 @@
       e.currentTarget.classList.remove('ring-2', 'ring-brand-600', 'bg-brand-50/40', 'dark:bg-brand-950/30');
       const files = e.dataTransfer?.files;
       if (files && files.length > 0) {
-        handleSlotFileSelect(slotKey, files[0]);
+        handleSlotFilesSelect(slotKey, files);
       }
     }
 
     /**
-     * HEADER & PROGRESS UPDATES
+     * 5. HEADER & PROGRESS UPDATES
      */
     function updateHeaderStats() {
       const badge = document.getElementById('header-site-badge');
@@ -1053,7 +917,6 @@
         progressText.textContent = `${uploadedCount} / ${TOTAL_SLOTS_COUNT} slika`;
       }
 
-      // Dynamically update document title for PDF save dialog filename suggestion
       if (appState.siteId.trim()) {
         const cleanId = appState.siteId.trim().replace(/[\\/:*?"<>|]/g, '_');
         const cleanName = appState.siteName.trim().replace(/[\\/:*?"<>|]/g, '_');
@@ -1064,7 +927,7 @@
     }
 
     /**
-     * NAVIGATION & SECTION RENDERING
+     * 6. NAVIGATION & SECTION RENDERING
      */
     function setActiveSection(sectionId) {
       appState.activeSection = sectionId;
@@ -1126,7 +989,7 @@
           </button>
         `;
       }).join('');
-      lucide.createIcons({ root: container });
+      if (window.lucide) lucide.createIcons({ root: container });
     }
 
     function renderActiveSection() {
@@ -1141,11 +1004,11 @@
         renderPhotoSlidesSection(container, secId);
       }
 
-      lucide.createIcons({ root: container });
+      if (window.lucide) lucide.createIcons({ root: container });
     }
 
     /**
-     * SECTION 1: NASLOVNA (COVER PAGE)
+     * 7. SECTION 1: NASLOVNA (COVER PAGE)
      */
     function renderCoverSection(container) {
       const activeSlideCount = SLIDE_DEFINITIONS.filter(s => appState.enabledSlides[s.slideNum]).length;
@@ -1153,7 +1016,6 @@
 
       container.innerHTML = `
         <div class="max-w-3xl mx-auto space-y-6">
-          <!-- Main Cover Form Card -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
             <div class="bg-gradient-to-r from-brand-800 to-brand-700 px-6 py-5 text-white">
               <div class="flex items-center justify-between">
@@ -1223,7 +1085,6 @@
                 </div>
               </div>
 
-              <!-- Quick Status Summary -->
               <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 grid grid-cols-3 gap-3 text-center">
                 <div>
                   <div class="text-lg sm:text-2xl font-extrabold text-brand-700 dark:text-brand-400">${uploadedCount}</div>
@@ -1239,7 +1100,6 @@
                 </div>
               </div>
 
-              <!-- Quick Navigation Button -->
               <div class="flex justify-end pt-2">
                 <button onclick="setActiveSection('kabinet')" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm transition">
                   <span>Nastavi na Kabinet (Slajd 2)</span>
@@ -1249,7 +1109,6 @@
             </div>
           </div>
 
-          <!-- Slide Visibility Manager Card -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
             <div class="flex items-center justify-between mb-3">
               <div>
@@ -1293,7 +1152,6 @@
 
     function updateCoverField(field, value) {
       appState[field] = value;
-      // Auto-sync Site Name to Zapisnik Naziv objekta if empty
       if (field === 'siteName' && !appState.zapisnik.nazivObjekta) {
         appState.zapisnik.nazivObjekta = value;
       }
@@ -1302,7 +1160,7 @@
     }
 
     /**
-     * SECTIONS 2–6: PHOTO SLIDES RENDERER
+     * 8. SECTIONS 2–6: PHOTO SLIDES RENDERER
      */
     function renderPhotoSlidesSection(container, sectionId) {
       const secIndex = SECTIONS.findIndex(s => s.id === sectionId);
@@ -1323,7 +1181,6 @@
             isEnabled ? 'border-slate-200 dark:border-slate-800' : 'border-dashed border-slate-300 dark:border-slate-700 opacity-75'
           } shadow-sm overflow-hidden transition">
             
-            <!-- Slide Header Bar -->
             <div class="px-4 sm:px-6 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -1340,7 +1197,6 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${slide.subtitle}</p>
               </div>
 
-              <!-- Include / Exclude Slide Toggle -->
               <label class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer select-none shadow-2xs">
                 <span class="text-xs font-semibold ${isEnabled ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500'}">
                   ${isEnabled ? 'Uključeno u PDF' : 'Preskoči slajd u PDF'}
@@ -1354,7 +1210,6 @@
               </label>
             </div>
 
-            <!-- Slide Body (Photo Slots Grid) -->
             ${isEnabled ? `
               <div class="p-4 sm:p-6 grid ${gridClass} gap-4">
                 ${slide.slots.map(slot => renderPhotoSlotCard(slot)).join('')}
@@ -1372,7 +1227,6 @@
         <div class="space-y-6">
           ${slidesHtml}
 
-          <!-- Bottom Section Navigation -->
           <div class="flex items-center justify-between pt-2">
             ${prevSec ? `
               <button onclick="setActiveSection('${prevSec.id}')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition">
@@ -1407,13 +1261,24 @@
               : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40'
           } overflow-hidden transition-all"
         >
-          <!-- Image Preview or Upload Dropzone -->
           <div class="relative aspect-[4/3] w-full bg-slate-100 dark:bg-slate-950 flex items-center justify-center overflow-hidden group">
             ${hasPhoto ? `
               <img src="${photo.dataUrl}" alt="${escapeHtml(slot.label)}" class="w-full h-full object-contain" />
-              
-              <!-- Overlay Controls -->
-              <div class="absolute top-2 right-2 flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-xs p-1 rounded-lg shadow">
+              <div class="absolute top-2 right-2 flex items-center gap-1 bg-slate-950/80 backdrop-blur-xs p-1 rounded-lg shadow">
+                <label
+                  title="Ponovo uslikaj kamerom"
+                  class="p-1.5 rounded-md text-white hover:bg-white/20 cursor-pointer transition"
+                >
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSlotFilesSelect('${slot.key}', this.files)" />
+                </label>
+                <label
+                  title="Zameni ili dodaj više slika iz galerije"
+                  class="p-1.5 rounded-md text-white hover:bg-white/20 cursor-pointer transition"
+                >
+                  <i data-lucide="images" class="w-4 h-4"></i>
+                  <input type="file" accept="image/*" multiple class="hidden" onchange="handleSlotFilesSelect('${slot.key}', this.files)" />
+                </label>
                 <button
                   type="button"
                   onclick="rotateSlotPhoto('${slot.key}')"
@@ -1422,13 +1287,6 @@
                 >
                   <i data-lucide="rotate-cw" class="w-4 h-4"></i>
                 </button>
-                <label
-                  title="Zameni sliku"
-                  class="p-1.5 rounded-md text-white hover:bg-white/20 cursor-pointer transition"
-                >
-                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                  <input type="file" accept="image/*" class="hidden" onchange="handleSlotFileSelect('${slot.key}', this.files[0])" />
-                </label>
                 <button
                   type="button"
                   onclick="removeSlotPhoto('${slot.key}')"
@@ -1439,29 +1297,45 @@
                 </button>
               </div>
             ` : `
-              <label class="w-full h-full flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-slate-200/50 dark:hover:bg-slate-800/60 transition">
-                <div class="w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center mb-2 shadow-2xs">
-                  <i data-lucide="camera" class="w-5 h-5 text-brand-600"></i>
+              <div class="w-full h-full flex flex-col items-center justify-center p-3 text-center">
+                <div class="grid grid-cols-2 gap-2.5 w-full max-w-[260px]">
+                  <label class="flex flex-col items-center justify-center p-3 rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.98] text-white cursor-pointer shadow-sm transition">
+                    <i data-lucide="camera" class="w-5 h-5 mb-1"></i>
+                    <span class="text-xs font-bold leading-tight">Kamera</span>
+                    <span class="text-[10px] text-white/80">Slikaj</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      class="hidden"
+                      onchange="handleSlotFilesSelect('${slot.key}', this.files)"
+                    />
+                  </label>
+
+                  <label class="flex flex-col items-center justify-center p-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 cursor-pointer shadow-2xs transition">
+                    <i data-lucide="images" class="w-5 h-5 mb-1 text-brand-600 dark:text-brand-400"></i>
+                    <span class="text-xs font-bold leading-tight">Galerija</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400">1 ili više slika</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      class="hidden"
+                      onchange="handleSlotFilesSelect('${slot.key}', this.files)"
+                    />
+                  </label>
                 </div>
-                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Dodaj ili uslikaj</span>
-                <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Klikni ili prevuci sliku ovde</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  class="hidden"
-                  onchange="handleSlotFileSelect('${slot.key}', this.files[0])"
-                />
-              </label>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-2.5">ili prevuci jednu / više slika ovde</span>
+              </div>
             `}
           </div>
 
-          <!-- Caption Footer -->
-          <div class="p-3 border-t border-slate-200/80 dark:border-slate-800 flex-1 flex items-start gap-2 bg-white dark:bg-slate-900">
-            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-brand-700 dark:text-brand-400 font-extrabold text-xs shrink-0">
+          <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex items-start gap-2 bg-white dark:bg-slate-900 flex-1">
+            <span class="px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-400 text-xs font-extrabold shrink-0">
               ${slot.num}
             </span>
             <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 leading-snug">
-              ${slot.label}
+              ${escapeHtml(slot.label)}
             </p>
           </div>
         </div>
@@ -1469,19 +1343,43 @@
     }
 
     /**
-     * SECTION 7: ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (SLIDES 20–21)
+     * 9. SECTION 7: ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (SLIDES 20–21)
      */
     function renderZapisnikSection(container) {
       const z = appState.zapisnik;
       const s20Enabled = !!appState.enabledSlides[20];
       const s21Enabled = !!appState.enabledSlides[21];
 
+      const renderRowInput = (label, zaduz, field, placeholder = '', type = 'text') => `
+        <tr class="border-b border-slate-200 dark:border-slate-800">
+          <td class="py-2.5 px-3 text-xs font-semibold text-slate-800 dark:text-slate-200 w-2/5">
+            ${label}
+          </td>
+          <td class="py-2.5 px-2 text-center w-24">
+            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold ${
+              zaduz === 'TS'
+                ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+                : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+            }">
+              ${zaduz}
+            </span>
+          </td>
+          <td class="py-2 px-3">
+            <input
+              type="${type}"
+              value="${escapeHtml(z[field] || '')}"
+              oninput="updateZapisnikField('${field}', this.value)"
+              placeholder="${placeholder}"
+              class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-600 outline-none transition"
+            />
+          </td>
+        </tr>
+      `;
+
       container.innerHTML = `
         <div class="max-w-4xl mx-auto space-y-6">
-          
-          <!-- Slide 20 Toggle & Card -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+            <div class="px-4 sm:px-6 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
                   <span class="px-2 py-0.5 rounded-md bg-brand-700 text-white text-[11px] font-bold">SLAJD 20</span>
@@ -1491,507 +1389,435 @@
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Opšti podaci i podaci o demontiranom ispravljačkom sistemu</p>
               </div>
-              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
-                <span class="text-xs font-semibold">${s20Enabled ? 'Uključeno u PDF' : 'Preskoči slajd'}</span>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer text-xs font-semibold">
+                <span>Uključi Slajd 20</span>
                 <input type="checkbox" ${s20Enabled ? 'checked' : ''} onchange="toggleSlideEnabled(20, this.checked)" class="w-4 h-4 accent-brand-700 rounded" />
               </label>
             </div>
 
-            <div class="p-5 sm:p-6 space-y-6 ${!s20Enabled ? 'opacity-50 pointer-events-none' : ''}">
-              <!-- Tabela 1: OPŠTI PODACI -->
+            <div class="p-4 sm:p-6 space-y-6">
               <div>
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400 mb-3 flex items-center gap-1.5">
-                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400 mb-2">
                   OPŠTI PODACI
                 </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  ${renderZapisnikInput('Izvršna jedinica', 'IZVOĐAČ', 'izvrsnaJedinica', z.izvrsnaJedinica)}
-                  ${renderZapisnikInput('Naziv objekta', 'IZVOĐAČ', 'nazivObjekta', z.nazivObjekta)}
-                  ${renderZapisnikInput('Izvođač', 'IZVOĐAČ', 'izvodjac', z.izvodjac)}
-                  ${renderZapisnikInput('Ugovor', 'IZVOĐAČ', 'ugovor', z.ugovor)}
-                  ${renderZapisnikInput('Datum demontaže i preuzimanja', 'IZVOĐAČ', 'datumDemontaze', z.datumDemontaze, 'date')}
-                  <div class="sm:col-span-2">
-                    <label class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      <span>NAPOMENA SA LOKACIJE:</span>
-                      <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 text-[10px]">ZADUŽ: IZVOĐAČ</span>
-                    </label>
-                    <textarea
-                      rows="2"
-                      oninput="updateZapisnikField('napomenaSaLokacije', this.value)"
-                      placeholder="Unesite napomenu sa lokacije..."
-                      class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-600 outline-none"
-                    >${escapeHtml(z.napomenaSaLokacije)}</textarea>
-                  </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 dark:bg-slate-800/90 text-[11px] font-extrabold uppercase text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                        <th class="py-2 px-3">Stavka</th>
+                        <th class="py-2 px-2 text-center">Zaduž.</th>
+                        <th class="py-2 px-3">Unos podatka</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${renderRowInput('Izvršna jedinica', 'IZVOĐAČ', 'izvrsnaJedinica', 'Unesite izvršnu jedinicu')}
+                      ${renderRowInput('Naziv objekta', 'IZVOĐAČ', 'nazivObjekta', 'Naziv lokacije / objekta')}
+                      ${renderRowInput('Izvođač', 'IZVOĐAČ', 'izvodjac', 'Naziv firme izvođača')}
+                      ${renderRowInput('Ugovor', 'IZVOĐAČ', 'ugovor', 'Broj ugovora')}
+                      ${renderRowInput('Datum demontaže i preuzimanja', 'IZVOĐAČ', 'datumDemontaze', '', 'date')}
+                      <tr class="border-b border-slate-200 dark:border-slate-800">
+                        <td class="py-2.5 px-3 text-xs font-semibold text-slate-800 dark:text-slate-200">NAPOMENA SA LOKACIJE</td>
+                        <td class="py-2.5 px-2 text-center">
+                          <span class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">IZVOĐAČ</span>
+                        </td>
+                        <td class="py-2 px-3">
+                          <textarea
+                            rows="2"
+                            oninput="updateZapisnikField('napomenaSaLokacije', this.value)"
+                            placeholder="Unesite eventualne napomene sa lokacije..."
+                            class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-600 outline-none transition"
+                          >${escapeHtml(z.napomenaSaLokacije || '')}</textarea>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
-              <!-- Tabela 2: PODACI O DEMONTIRANOM ISPRAVLJAČKOM SISTEMU -->
-              <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400 mb-3 flex items-center gap-1.5">
-                  <i data-lucide="zap" class="w-4 h-4"></i>
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400 mb-2">
                   PODACI O DEMONTIRANOM ISPRAVLJAČKOM SISTEMU
                 </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  ${renderZapisnikInput('Tip/Proizvođač demontiranog sistema', 'IZVOĐAČ', 'tipSistema', z.tipSistema)}
-                  ${renderZapisnikInput('Inventarni broj demontiranog kabineta', 'TS', 'invBrojKabineta', z.invBrojKabineta)}
-                  ${renderZapisnikInput('Inventarni broj demontiranog sistema', 'TS', 'invBrojSistema', z.invBrojSistema)}
-                  ${renderZapisnikInput('Broj demontiranih ispravljačkih modula', 'IZVOĐAČ', 'brojModula', z.brojModula)}
-                  ${renderZapisnikInput('Inventarni broj demontiranih ispravljačkih modula', 'TS', 'invBrojModula', z.invBrojModula)}
-                  ${renderZapisnikInput('Računopolagač', 'TS', 'racunopolagacSistem', z.racunopolagacSistem)}
-                  <div class="sm:col-span-2">
-                    ${renderZapisnikInput('Lokacija demontiranog uređaja', 'IZVOĐAČ', 'lokacijaUredjaja', z.lokacijaUredjaja)}
-                  </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 dark:bg-slate-800/90 text-[11px] font-extrabold uppercase text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                        <th class="py-2 px-3">Stavka</th>
+                        <th class="py-2 px-2 text-center">Zaduž.</th>
+                        <th class="py-2 px-3">Unos podatka</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${renderRowInput('Tip/Proizvođač demontiranog sistema', 'IZVOĐAČ', 'tipSistema', 'npr. Delta / Eltek / Huawei')}
+                      ${renderRowInput('Inventarni broj demontiranog kabineta', 'TS', 'invBrojKabineta', 'Inventarni broj kabineta')}
+                      ${renderRowInput('Inventarni broj demontiranog sistema', 'TS', 'invBrojSistema', 'Inventarni broj sistema')}
+                      ${renderRowInput('Broj demontiranih ispravljačkih modula', 'IZVOĐAČ', 'brojModula', 'npr. 4 kom')}
+                      ${renderRowInput('Inventarni broj demontiranih ispravljačkih modula', 'TS', 'invBrojModula', 'Inventarni brojevi modula')}
+                      ${renderRowInput('Računopolagač', 'TS', 'racunopolagacSistem', 'Ime i prezime računopolagača')}
+                      ${renderRowInput('Lokacija demontiranog uređaja', 'IZVOĐAČ', 'lokacijaUredjaja', 'Magacin / lokacija predaje')}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Slide 21 Toggle & Card -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+            <div class="px-4 sm:px-6 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
                   <span class="px-2 py-0.5 rounded-md bg-brand-700 text-white text-[11px] font-bold">SLAJD 21</span>
                   <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
-                    ZAPISNIK O DEMONTAŽI – Akumulatorske baterije i Potpisi (Deo 2)
+                    ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (Deo 2)
                   </h2>
                 </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Podaci o baterijama i potpisi predstavnika Telekom Srbija i Izvođača</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Podaci o demontiranim akumulatorskim baterijama i potpisi</p>
               </div>
-              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
-                <span class="text-xs font-semibold">${s21Enabled ? 'Uključeno u PDF' : 'Preskoči slajd'}</span>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer text-xs font-semibold">
+                <span>Uključi Slajd 21</span>
                 <input type="checkbox" ${s21Enabled ? 'checked' : ''} onchange="toggleSlideEnabled(21, this.checked)" class="w-4 h-4 accent-brand-700 rounded" />
               </label>
             </div>
 
-            <div class="p-5 sm:p-6 space-y-6 ${!s21Enabled ? 'opacity-50 pointer-events-none' : ''}">
-              <!-- Tabela 3: PODACI O DEMONTIRANIM AKUMULATORSKIM BATERIJAMA -->
+            <div class="p-4 sm:p-6 space-y-6">
               <div>
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400 mb-3 flex items-center gap-1.5">
-                  <i data-lucide="battery-charging" class="w-4 h-4"></i>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400 mb-2">
                   PODACI O DEMONTIRANIM AKUMULATORSKIM BATERIJAMA
                 </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  ${renderZapisnikInput('Tip/Proizvođač demontiranih baterija', 'IZVOĐAČ', 'tipBaterija', z.tipBaterija)}
-                  ${renderZapisnikInput('Broj demontiranih blokova 12V', 'IZVOĐAČ', 'brojBlokova12V', z.brojBlokova12V)}
-                  ${renderZapisnikInput('Inventarni broj demontiranih baterija', 'TS', 'invBrojBaterija', z.invBrojBaterija)}
-                  ${renderZapisnikInput('Računopolagač', 'TS', 'racunopolagacBaterije', z.racunopolagacBaterije)}
-                  <div class="sm:col-span-2">
-                    ${renderZapisnikInput('Lokacija demontiranih baterija', 'IZVOĐAČ', 'lokacijaBaterija', z.lokacijaBaterija)}
-                  </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 dark:bg-slate-800/90 text-[11px] font-extrabold uppercase text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                        <th class="py-2 px-3">Stavka</th>
+                        <th class="py-2 px-2 text-center">Zaduž.</th>
+                        <th class="py-2 px-3">Unos podatka</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${renderRowInput('Tip/Proizvođač demontiranih baterija', 'IZVOĐAČ', 'tipBaterija', 'npr. Sacred Sun / NorthStar 12V 150Ah')}
+                      ${renderRowInput('Broj demontiranih blokova 12V', 'IZVOĐAČ', 'brojBlokova12V', 'npr. 8 blokova (2 grane)')}
+                      ${renderRowInput('Inventarni broj demontiranih baterija', 'TS', 'invBrojBaterija', 'Inventarni broj baterija')}
+                      ${renderRowInput('Računopolagač', 'TS', 'racunopolagacBaterije', 'Ime i prezime računopolagača')}
+                      ${renderRowInput('Lokacija demontiranih baterija', 'IZVOĐAČ', 'lokacijaBaterija', 'Magacin / lokacija predaje')}
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
-              <!-- Potpisi: TELEKOM SRBIJA & IZVOĐAČ -->
-              <div class="pt-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- TELEKOM SRBIJA -->
-                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400">TELEKOM SRBIJA:</span>
-                    <button type="button" onclick="clearSignaturePad('potpisTsSig')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600">
-                      Obriši potpis
-                    </button>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+                  <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    TELEKOM SRBIJA:
                   </div>
-                  <input
-                    type="text"
-                    value="${escapeHtml(z.potpisTsIme)}"
-                    oninput="updateZapisnikField('potpisTsIme', this.value)"
-                    placeholder="Ime i prezime predstavnika TS"
-                    class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium outline-none focus:ring-2 focus:ring-brand-600"
-                  />
-                  <div class="bg-white rounded-lg border border-slate-300 overflow-hidden">
-                    <canvas id="canvas-potpisTsSig" width="360" height="110" class="sig-pad w-full h-28 block"></canvas>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Ime i prezime predstavnika TS</label>
+                    <input
+                      type="text"
+                      value="${escapeHtml(z.potpisTsIme || '')}"
+                      oninput="updateZapisnikField('potpisTsIme', this.value)"
+                      placeholder="Ime i prezime"
+                      class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-brand-600"
+                    />
                   </div>
-                  <p class="text-[10px] text-slate-400">Potpišite prstom ili mišem u polju iznad</p>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Potpis / Broj legitimacije</label>
+                    <input
+                      type="text"
+                      value="${escapeHtml(z.potpisTsSig || '')}"
+                      oninput="updateZapisnikField('potpisTsSig', this.value)"
+                      placeholder="Potpis ili napomena"
+                      class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-brand-600"
+                    />
+                  </div>
                 </div>
 
-                <!-- IZVOĐAČ -->
-                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400">IZVOĐAČ:</span>
-                    <button type="button" onclick="clearSignaturePad('potpisIzvodjacSig')" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600">
-                      Obriši potpis
-                    </button>
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+                  <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    IZVOĐAČ:
                   </div>
-                  <input
-                    type="text"
-                    value="${escapeHtml(z.potpisIzvodjacIme)}"
-                    oninput="updateZapisnikField('potpisIzvodjacIme', this.value)"
-                    placeholder="Ime i prezime predstavnika Izvođača"
-                    class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium outline-none focus:ring-2 focus:ring-brand-600"
-                  />
-                  <div class="bg-white rounded-lg border border-slate-300 overflow-hidden">
-                    <canvas id="canvas-potpisIzvodjacSig" width="360" height="110" class="sig-pad w-full h-28 block"></canvas>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Ime i prezime predstavnika izvođača</label>
+                    <input
+                      type="text"
+                      value="${escapeHtml(z.potpisIzvodjacIme || '')}"
+                      oninput="updateZapisnikField('potpisIzvodjacIme', this.value)"
+                      placeholder="Ime i prezime"
+                      class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-brand-600"
+                    />
                   </div>
-                  <p class="text-[10px] text-slate-400">Potpišite prstom ili mišem u polju iznad</p>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Potpis / Broj licence</label>
+                    <input
+                      type="text"
+                      value="${escapeHtml(z.potpisIzvodjacSig || '')}"
+                      oninput="updateZapisnikField('potpisIzvodjacSig', this.value)"
+                      placeholder="Potpis ili napomena"
+                      class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-brand-600"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Bottom Navigation & Final Export CTA -->
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div class="flex items-center justify-between pt-2">
             <button onclick="setActiveSection('lokacija')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition">
               <i data-lucide="arrow-left" class="w-4 h-4"></i>
               <span>Lokacija & Kran</span>
             </button>
 
-            <button onclick="prepareAndPrintPDF()" class="px-6 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-extrabold inline-flex items-center gap-2 shadow-md transition">
-              <i data-lucide="printer" class="w-5 h-5"></i>
+            <button onclick="exportToPdf()" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
               <span>Završi i Exportuj u PDF</span>
             </button>
           </div>
         </div>
       `;
-
-      // Initialize signature pads after DOM insertion
-      initSignatureCanvas('canvas-potpisTsSig', 'potpisTsSig');
-      initSignatureCanvas('canvas-potpisIzvodjacSig', 'potpisIzvodjacSig');
     }
 
-    function renderZapisnikInput(label, zaduz, fieldKey, value, type = 'text') {
-      const badgeColor = zaduz === 'TS'
-        ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300'
-        : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
-
-      return `
-        <div>
-          <label class="flex items-center justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-            <span class="truncate" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
-            <span class="px-1.5 py-0.5 rounded ${badgeColor} text-[10px] shrink-0">ZADUŽ: ${zaduz}</span>
-          </label>
-          <input
-            type="${type}"
-            value="${escapeHtml(value || '')}"
-            oninput="updateZapisnikField('${fieldKey}', this.value)"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-600 outline-none transition"
-          />
-        </div>
-      `;
-    }
-
-    function updateZapisnikField(key, value) {
-      appState.zapisnik[key] = value;
+    function updateZapisnikField(field, value) {
+      appState.zapisnik[field] = value;
       scheduleAutoSave();
     }
 
     /**
-     * TOUCH & MOUSE SIGNATURE PAD LOGIC
+     * 10. A4 LANDSCAPE PDF GENERATION ENGINE
      */
-    function initSignatureCanvas(canvasId, stateKey) {
-      const canvas = document.getElementById(canvasId);
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      // Restore existing signature if saved
-      if (appState.zapisnik[stateKey]) {
-        const img = new Image();
-        img.onload = () => {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        };
-        img.src = appState.zapisnik[stateKey];
-      }
-
-      let drawing = false;
-
-      function getCoords(e) {
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return {
-          x: (clientX - rect.left) * scaleX,
-          y: (clientY - rect.top) * scaleY
-        };
-      }
-
-      function startDraw(e) {
-        e.preventDefault();
-        drawing = true;
-        const { x, y } = getCoords(e);
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-      }
-
-      function moveDraw(e) {
-        if (!drawing) return;
-        e.preventDefault();
-        const { x, y } = getCoords(e);
-        ctx.lineTo(x, y);
-        ctx.stroke();
-      }
-
-      function endDraw() {
-        if (!drawing) return;
-        drawing = false;
-        appState.zapisnik[stateKey] = canvas.toDataURL('image/png');
-        scheduleAutoSave();
-      }
-
-      canvas.addEventListener('mousedown', startDraw);
-      canvas.addEventListener('mousemove', moveDraw);
-      window.addEventListener('mouseup', endDraw);
-
-      canvas.addEventListener('touchstart', startDraw, { passive: false });
-      canvas.addEventListener('touchmove', moveDraw, { passive: false });
-      canvas.addEventListener('touchend', endDraw);
-    }
-
-    function clearSignaturePad(stateKey) {
-      appState.zapisnik[stateKey] = '';
-      scheduleAutoSave();
-      const canvas = document.getElementById(`canvas-${stateKey}`);
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-    }
-
-    /**
-     * DEDICATED PRINT / PDF EXPORT GENERATOR
-     * Builds the exact A4 Landscape layout matching the original PPTX slides.
-     */
-    function prepareAndPrintPDF() {
-      const printContainer = document.getElementById('print-container');
-      const siteId = appState.siteId.trim() || 'N/A';
-      const siteName = appState.siteName.trim() || 'N/A';
-      const dateStr = appState.reportDate || '';
-      const engineerStr = appState.engineerName || '';
-
+    function buildPrintDocument() {
+      const printRoot = document.getElementById('print-document');
       const activeSlides = SLIDE_DEFINITIONS.filter(s => appState.enabledSlides[s.slideNum]);
-      if (activeSlides.length === 0) {
-        showToast('Nijedan slajd nije uključen za export!', 'error');
-        return;
-      }
+      const siteIdDisplay = escapeHtml(appState.siteId.trim() || '________________');
+      const siteNameDisplay = escapeHtml(appState.siteName.trim() || '________________________');
 
-      let html = '';
-
-      activeSlides.forEach((slide, idx) => {
-        const pageLabel = `Slajd ${idx + 1} / ${activeSlides.length}`;
+      const pagesHtml = activeSlides.map((slide, idx) => {
+        const pageBadge = `Slajd ${idx + 1} / ${activeSlides.length}`;
 
         if (slide.type === 'cover') {
-          html += `
-            <div class="print-slide print-cover">
-              <div style="border-top: 4px solid #b91c1c; border-bottom: 4px solid #b91c1c; padding: 14mm 18mm; max-width: 220mm; width: 100%;">
-                <div style="font-size: 11pt; font-weight: 700; color: #991b1b; letter-spacing: 2px; margin-bottom: 4mm;">
-                  TELEKOMUNIKACIONA INFRASTRUKTURA • TEHNIČKA DOKUMENTACIJA
+          return `
+            <div class="pdf-slide-page" style="justify-content: center; align-items: center; text-align: center; background: linear-gradient(135deg, #ffffff 0%, #fff1f2 100%);">
+              <div style="width: 100%; max-width: 210mm; padding: 14mm; border: 2px solid #be123c; border-radius: 10px; background: #ffffff;">
+                <div style="font-size: 11pt; font-weight: 800; letter-spacing: 2px; color: #be123c; margin-bottom: 6mm;">
+                  TEHNIČKA DOKUMENTACIJA INSTALACIJE
                 </div>
-                <h1 style="font-size: 28pt; font-weight: 800; color: #0f172a; margin: 0 0 10mm 0; line-height: 1.15;">
+                <h1 style="font-size: 26pt; font-weight: 800; color: #0f172a; margin: 0 0 10mm 0; line-height: 1.2;">
                   SLIKE SA ZAVRŠENE INSTALACIJE
                 </h1>
-                <div style="display: inline-block; text-align: left; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6mm 10mm; min-width: 140mm;">
-                  <div style="font-size: 14pt; margin-bottom: 3mm;">
-                    <strong style="color: #991b1b;">Site ID:</strong> <span style="font-weight: 700;">${escapeHtml(siteId)}</span>
-                  </div>
-                  <div style="font-size: 14pt; margin-bottom: ${dateStr || engineerStr ? '3mm' : '0'};">
-                    <strong style="color: #991b1b;">Site Name:</strong> <span style="font-weight: 700;">${escapeHtml(siteName)}</span>
-                  </div>
-                  ${dateStr ? `<div style="font-size: 11pt; color: #334155;"><strong>Datum:</strong> ${escapeHtml(dateStr)}</div>` : ''}
-                  ${engineerStr ? `<div style="font-size: 11pt; color: #334155; margin-top: 1.5mm;"><strong>Izvođač / Inženjer:</strong> ${escapeHtml(engineerStr)}</div>` : ''}
+                <div style="display: flex; justify-content: center; gap: 14mm; font-size: 14pt; font-weight: 700; color: #1e293b; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; padding: 6mm 0; margin-bottom: 8mm;">
+                  <div>Site ID: <span style="color: #be123c;">${siteIdDisplay}</span></div>
+                  <div>Site Name: <span style="color: #be123c;">${siteNameDisplay}</span></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 10pt; color: #475569;">
+                  <div>Datum: <strong>${escapeHtml(appState.reportDate || '—')}</strong></div>
+                  <div>Inženjer / Izvođač: <strong>${escapeHtml(appState.engineerName || '—')}</strong></div>
                 </div>
               </div>
             </div>
           `;
-        } else if (slide.type === 'photos') {
-          const gridClass = slide.gridCols === 2 ? 'print-grid-2' : (slide.slots.length <= 3 ? 'print-grid-3' : 'print-grid-6');
+        }
+
+        if (slide.type === 'photos') {
+          const cols = slide.gridCols === 2 ? 2 : 3;
+          const rows = Math.ceil(slide.slots.length / cols);
           const slotsHtml = slide.slots.map(slot => {
             const photo = appState.photos[slot.key];
+            const imgHtml = photo && photo.dataUrl
+              ? `<img src="${photo.dataUrl}" style="width: 100%; height: 100%; object-fit: contain; display: block;" />`
+              : `<div style="font-size: 8.5pt; color: #94a3b8; font-weight: 600;">Nije priložena fotografija</div>`;
+
             return `
-              <div class="print-slot">
-                <div class="print-slot-img-wrap">
-                  ${photo && photo.dataUrl
-                    ? `<img src="${photo.dataUrl}" alt="${escapeHtml(slot.label)}" />`
-                    : `<span class="print-slot-empty">Nije priložena fotografija (${slot.num})</span>`
-                  }
+              <div style="border: 1px solid #cbd5e1; border-radius: 5px; display: flex; flex-direction: column; overflow: hidden; background: #ffffff; min-height: 0;">
+                <div style="flex: 1; background: #f8fafc; display: flex; align-items: center; justify-content: center; overflow: hidden; min-height: 0; padding: 2px;">
+                  ${imgHtml}
                 </div>
-                <div class="print-slot-caption">
-                  <span style="color: #991b1b; font-weight: 800;">${slot.num}</span> ${escapeHtml(slot.label)}
+                <div style="padding: 4px 6px; border-top: 1px solid #e2e8f0; background: #ffffff; font-size: 8pt; line-height: 1.25; color: #0f172a; font-weight: 600; flex-shrink: 0;">
+                  <span style="color: #be123c; font-weight: 800;">${slot.num}</span> ${escapeHtml(slot.label)}
                 </div>
               </div>
             `;
           }).join('');
 
-          html += `
-            <div class="print-slide">
-              <div class="print-header">
-                <div class="print-header-title">${escapeHtml(slide.title)}</div>
-                <div class="print-header-meta">
-                  Site ID: <strong>${escapeHtml(siteId)}</strong> | Site Name: <strong>${escapeHtml(siteName)}</strong>
+          return `
+            <div class="pdf-slide-page">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #be123c; padding-bottom: 2.5mm; margin-bottom: 3mm; flex-shrink: 0;">
+                <div style="font-size: 13pt; font-weight: 800; color: #0f172a;">${escapeHtml(slide.title)}</div>
+                <div style="font-size: 8.5pt; font-weight: 700; color: #475569;">
+                  Site ID: <span style="color: #be123c;">${siteIdDisplay}</span> | ${siteNameDisplay} • ${pageBadge}
                 </div>
               </div>
-              <div class="${gridClass}">
+
+              <div style="flex: 1; display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); grid-template-rows: repeat(${rows}, minmax(0, 1fr)); gap: 3.5mm; min-height: 0;">
                 ${slotsHtml}
               </div>
-              <div class="print-footer">
-                <span>SLIKE SA ZAVRŠENE INSTALACIJE — ${escapeHtml(siteId)} (${escapeHtml(siteName)})</span>
-                <span>${pageLabel}</span>
-              </div>
             </div>
           `;
-        } else if (slide.type === 'zapisnik_1') {
+        }
+
+        if (slide.type === 'zapisnik_1') {
           const z = appState.zapisnik;
-          html += `
-            <div class="print-slide">
-              <div class="print-header">
-                <div class="print-header-title">ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE</div>
-                <div class="print-header-meta">
-                  Site ID: <strong>${escapeHtml(siteId)}</strong> | Site Name: <strong>${escapeHtml(siteName)}</strong>
-                </div>
-              </div>
-
-              <div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start;">
-                <table class="print-zapisnik-table">
-                  <thead>
-                    <tr>
-                      <th colspan="2">OPŠTI PODACI</th>
-                      <th style="text-align: center;">ZADUŽ.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr><td class="label-col">Izvršna jedinica</td><td class="val-col">${escapeHtml(z.izvrsnaJedinica)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">Naziv objekta</td><td class="val-col">${escapeHtml(z.nazivObjekta)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">Izvođač</td><td class="val-col">${escapeHtml(z.izvodjac)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">Ugovor</td><td class="val-col">${escapeHtml(z.ugovor)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">Datum demontaže i preuzimanja</td><td class="val-col">${escapeHtml(z.datumDemontaze)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">NAPOMENA SA LOKACIJE:</td><td class="val-col">${escapeHtml(z.napomenaSaLokacije)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                  </tbody>
-                </table>
-
-                <table class="print-zapisnik-table" style="margin-top: 2mm;">
-                  <thead>
-                    <tr>
-                      <th colspan="2">PODACI O DEMONTIRANOM ISPRAVLJAČKOM SISTEMU</th>
-                      <th style="text-align: center;">ZADUŽ.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr><td class="label-col">Tip/Proizvođač demontiranog sistema</td><td class="val-col">${escapeHtml(z.tipSistema)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">Inventarni broj demontiranog kabineta</td><td class="val-col">${escapeHtml(z.invBrojKabineta)}</td><td class="zaduz-col">TS</td></tr>
-                    <tr><td class="label-col">Inventarni broj demontiranog sistema</td><td class="val-col">${escapeHtml(z.invBrojSistema)}</td><td class="zaduz-col">TS</td></tr>
-                    <tr><td class="label-col">Broj demontiranih ispravljačkih modula</td><td class="val-col">${escapeHtml(z.brojModula)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">Inventarni broj demontiranih ispravljačkih modula</td><td class="val-col">${escapeHtml(z.invBrojModula)}</td><td class="zaduz-col">TS</td></tr>
-                    <tr><td class="label-col">Računopolagač</td><td class="val-col">${escapeHtml(z.racunopolagacSistem)}</td><td class="zaduz-col">TS</td></tr>
-                    <tr><td class="label-col">Lokacija demontiranog uređaja</td><td class="val-col">${escapeHtml(z.lokacijaUredjaja)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="print-footer">
-                <span>ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE — ${escapeHtml(siteId)}</span>
-                <span>${pageLabel}</span>
-              </div>
-            </div>
+          const pRow = (lbl, zad, val) => `
+            <tr>
+              <td style="border: 1px solid #94a3b8; padding: 3.5px 6px; font-weight: 600; width: 42%;">${lbl}</td>
+              <td style="border: 1px solid #94a3b8; padding: 3.5px 6px; text-align: center; font-weight: 800; width: 13%; color: ${zad === 'TS' ? '#0369a1' : '#b45309'};">${zad}</td>
+              <td style="border: 1px solid #94a3b8; padding: 3.5px 6px; font-weight: 600;">${escapeHtml(val || '')}</td>
+            </tr>
           `;
-        } else if (slide.type === 'zapisnik_2') {
-          const z = appState.zapisnik;
-          html += `
-            <div class="print-slide">
-              <div class="print-header">
-                <div class="print-header-title">ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (nastavak)</div>
-                <div class="print-header-meta">
-                  Site ID: <strong>${escapeHtml(siteId)}</strong> | Site Name: <strong>${escapeHtml(siteName)}</strong>
-                </div>
+
+          return `
+            <div class="pdf-slide-page">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #be123c; padding-bottom: 2.5mm; margin-bottom: 3mm;">
+                <div style="font-size: 13pt; font-weight: 800; color: #0f172a;">ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE</div>
+                <div style="font-size: 8.5pt; font-weight: 700; color: #475569;">Site ID: ${siteIdDisplay} • ${pageBadge}</div>
               </div>
 
-              <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                <table class="print-zapisnik-table">
-                  <thead>
-                    <tr>
-                      <th colspan="2">PODACI O DEMONTIRANIM AKUMULATORSKIM BATERIJAMA</th>
-                      <th style="text-align: center;">ZADUŽ.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr><td class="label-col">Tip/Proizvođač demontiranih baterija</td><td class="val-col">${escapeHtml(z.tipBaterija)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">Broj demontiranih blokova 12V</td><td class="val-col">${escapeHtml(z.brojBlokova12V)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                    <tr><td class="label-col">Inventarni broj demontiranih baterija</td><td class="val-col">${escapeHtml(z.invBrojBaterija)}</td><td class="zaduz-col">TS</td></tr>
-                    <tr><td class="label-col">Računopolagač</td><td class="val-col">${escapeHtml(z.racunopolagacBaterije)}</td><td class="zaduz-col">TS</td></tr>
-                    <tr><td class="label-col">Lokacija demontiranih baterija</td><td class="val-col">${escapeHtml(z.lokacijaBaterija)}</td><td class="zaduz-col">IZVOĐAČ</td></tr>
-                  </tbody>
-                </table>
-
-                <!-- Signature Boxes -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; margin-top: 6mm; margin-bottom: 4mm;">
-                  <div style="border: 1px solid #94a3b8; border-radius: 4px; padding: 4mm; background: #f8fafc;">
-                    <div style="font-size: 9.5pt; font-weight: 800; color: #991b1b; margin-bottom: 2mm;">TELEKOM SRBIJA:</div>
-                    <div style="font-size: 9pt; margin-bottom: 2mm;">Ime i prezime: <strong>${escapeHtml(z.potpisTsIme || '___________________________')}</strong></div>
-                    <div style="height: 22mm; border-bottom: 1px solid #475569; display: flex; align-items: center; justify-content: center; background: #ffffff;">
-                      ${z.potpisTsSig ? `<img src="${z.potpisTsSig}" style="max-height: 20mm; max-width: 100%;" />` : ''}
-                    </div>
-                    <div style="font-size: 7.5pt; color: #64748b; text-align: center; margin-top: 1mm;">Potpis i pečat odgovornog lica TS</div>
-                  </div>
-
-                  <div style="border: 1px solid #94a3b8; border-radius: 4px; padding: 4mm; background: #f8fafc;">
-                    <div style="font-size: 9.5pt; font-weight: 800; color: #991b1b; margin-bottom: 2mm;">IZVOĐAČ:</div>
-                    <div style="font-size: 9pt; margin-bottom: 2mm;">Ime i prezime: <strong>${escapeHtml(z.potpisIzvodjacIme || '___________________________')}</strong></div>
-                    <div style="height: 22mm; border-bottom: 1px solid #475569; display: flex; align-items: center; justify-content: center; background: #ffffff;">
-                      ${z.potpisIzvodjacSig ? `<img src="${z.potpisIzvodjacSig}" style="max-height: 20mm; max-width: 100%;" />` : ''}
-                    </div>
-                    <div style="font-size: 7.5pt; color: #64748b; text-align: center; margin-top: 1mm;">Potpis i pečat odgovornog lica Izvođača</div>
-                  </div>
+              <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-around; font-size: 8.5pt;">
+                <div>
+                  <div style="font-weight: 800; color: #be123c; margin-bottom: 1.5mm; font-size: 9pt;">OPŠTI PODACI</div>
+                  <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                      <tr style="background: #f1f5f9;">
+                        <th style="border: 1px solid #94a3b8; padding: 3.5px 6px; text-align: left;">Opis stavke</th>
+                        <th style="border: 1px solid #94a3b8; padding: 3.5px 6px; text-align: center;">ZADUŽ.</th>
+                        <th style="border: 1px solid #94a3b8; padding: 3.5px 6px; text-align: left;">Podatak</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${pRow('Izvršna jedinica', 'IZVOĐAČ', z.izvrsnaJedinica)}
+                      ${pRow('Naziv objekta', 'IZVOĐAČ', z.nazivObjekta)}
+                      ${pRow('Izvođač', 'IZVOĐAČ', z.izvodjac)}
+                      ${pRow('Ugovor', 'IZVOĐAČ', z.ugovor)}
+                      ${pRow('Datum demontaže i preuzimanja', 'IZVOĐAČ', z.datumDemontaze)}
+                      ${pRow('NAPOMENA SA LOKACIJE:', 'IZVOĐAČ', z.napomenaSaLokacije)}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
 
-              <div class="print-footer">
-                <span>ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE — ${escapeHtml(siteId)}</span>
-                <span>${pageLabel}</span>
+                <div>
+                  <div style="font-weight: 800; color: #be123c; margin-bottom: 1.5mm; font-size: 9pt;">PODACI O DEMONTIRANOM ISPRAVLJAČKOM SISTEMU</div>
+                  <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                      <tr style="background: #f1f5f9;">
+                        <th style="border: 1px solid #94a3b8; padding: 3.5px 6px; text-align: left;">Opis stavke</th>
+                        <th style="border: 1px solid #94a3b8; padding: 3.5px 6px; text-align: center;">ZADUŽ.</th>
+                        <th style="border: 1px solid #94a3b8; padding: 3.5px 6px; text-align: left;">Podatak</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${pRow('Tip/Proizvođač demontiranog sistema', 'IZVOĐAČ', z.tipSistema)}
+                      ${pRow('Inventarni broj demontiranog kabineta', 'TS', z.invBrojKabineta)}
+                      ${pRow('Inventarni broj demontiranog sistema', 'TS', z.invBrojSistema)}
+                      ${pRow('Broj demontiranih ispravljačkih modula', 'IZVOĐAČ', z.brojModula)}
+                      ${pRow('Inventarni broj demontiranih ispravljačkih modula', 'TS', z.invBrojModula)}
+                      ${pRow('Računopolagač', 'TS', z.racunopolagacSistem)}
+                      ${pRow('Lokacija demontiranog uređaja', 'IZVOĐAČ', z.lokacijaUredjaja)}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           `;
         }
-      });
 
-      printContainer.innerHTML = html;
+        if (slide.type === 'zapisnik_2') {
+          const z = appState.zapisnik;
+          const pRow = (lbl, zad, val) => `
+            <tr>
+              <td style="border: 1px solid #94a3b8; padding: 5px 8px; font-weight: 600; width: 42%;">${lbl}</td>
+              <td style="border: 1px solid #94a3b8; padding: 5px 8px; text-align: center; font-weight: 800; width: 13%; color: ${zad === 'TS' ? '#0369a1' : '#b45309'};">${zad}</td>
+              <td style="border: 1px solid #94a3b8; padding: 5px 8px; font-weight: 600;">${escapeHtml(val || '')}</td>
+            </tr>
+          `;
 
-      // Show brief helper modal before triggering browser print dialog
-      showModal({
-        title: 'Spremno za PDF Export (A4 Landscape)',
-        message: 'U prozoru za štampu koji će se sada otvoriti izaberite opciju „Save as PDF“ (Sačuvaj kao PDF). Dokument je automatski formatiran u A4 položeni (Landscape) raspored po uzoru na originalnu prezentaciju.',
-        confirmText: 'Otvori PDF dijalog',
-        cancelText: 'Otkaži',
-        onConfirm: () => {
-          setTimeout(() => {
-            window.print();
-          }, 150);
+          return `
+            <div class="pdf-slide-page">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #be123c; padding-bottom: 2.5mm; margin-bottom: 4mm;">
+                <div style="font-size: 13pt; font-weight: 800; color: #0f172a;">ZAPISNIK O DEMONTAŽI UREĐAJA ZA NAPAJANJE (nastavak)</div>
+                <div style="font-size: 8.5pt; font-weight: 700; color: #475569;">Site ID: ${siteIdDisplay} • ${pageBadge}</div>
+              </div>
+
+              <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; font-size: 9pt;">
+                <div>
+                  <div style="font-weight: 800; color: #be123c; margin-bottom: 2mm; font-size: 9.5pt;">PODACI O DEMONTIRANIM AKUMULATORSKIM BATERIJAMA</div>
+                  <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                      <tr style="background: #f1f5f9;">
+                        <th style="border: 1px solid #94a3b8; padding: 5px 8px; text-align: left;">Opis stavke</th>
+                        <th style="border: 1px solid #94a3b8; padding: 5px 8px; text-align: center;">ZADUŽ.</th>
+                        <th style="border: 1px solid #94a3b8; padding: 5px 8px; text-align: left;">Podatak</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${pRow('Tip/Proizvođač demontiranih baterija', 'IZVOĐAČ', z.tipBaterija)}
+                      ${pRow('Broj demontiranih blokova 12V', 'IZVOĐAČ', z.brojBlokova12V)}
+                      ${pRow('Inventarni broj demontiranih baterija', 'TS', z.invBrojBaterija)}
+                      ${pRow('Računopolagač', 'TS', z.racunopolagacBaterije)}
+                      ${pRow('Lokacija demontiranih baterija', 'IZVOĐAČ', z.lokacijaBaterija)}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16mm; padding-top: 8mm; margin-bottom: 4mm;">
+                  <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 5mm; background: #f8fafc;">
+                    <div style="font-weight: 800; color: #0f172a; margin-bottom: 4mm;">TELEKOM SRBIJA:</div>
+                    <div style="margin-bottom: 5mm;">Ime i prezime: <strong>${escapeHtml(z.potpisTsIme || '_______________________')}</strong></div>
+                    <div>Potpis: <strong>${escapeHtml(z.potpisTsSig || '_____________________________')}</strong></div>
+                  </div>
+
+                  <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 5mm; background: #f8fafc;">
+                    <div style="font-weight: 800; color: #0f172a; margin-bottom: 4mm;">IZVOĐAČ:</div>
+                    <div style="margin-bottom: 5mm;">Ime i prezime: <strong>${escapeHtml(z.potpisIzvodjacIme || '_______________________')}</strong></div>
+                    <div>Potpis: <strong>${escapeHtml(z.potpisIzvodjacSig || '_____________________________')}</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
         }
-      });
+
+        return '';
+      }).join('');
+
+      printRoot.innerHTML = pagesHtml;
+    }
+
+    function exportToPdf() {
+      buildPrintDocument();
+      showToast('Otvaram dijalog za štampu / čuvanje u PDF (A4 Landscape)...', 'info', 4000);
+      setTimeout(() => {
+        window.print();
+      }, 250);
     }
 
     /**
-     * JSON PROJECT BACKUP & RESTORE
+     * 11. JSON BACKUP EXPORT / IMPORT & RESET MODAL
      */
-    function exportJSON() {
+    function exportProjectJson() {
       try {
-        const cleanId = (appState.siteId.trim() || 'projekat').replace(/[\\/:*?"<>|]/g, '_');
-        const filename = `SLIKE_INSTALACIJE_${cleanId}_${new Date().toISOString().slice(0, 10)}.json`;
-        const blob = new Blob([JSON.stringify(appState)], { type: 'application/json' });
+        const cleanId = (appState.siteId.trim() || 'siteID').replace(/[\\/:*?"<>|]/g, '_');
+        const filename = `SLIKE_INSTALACIJA_${cleanId}_${new Date().toISOString().slice(0, 10)}.json`;
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
+        a.remove();
         URL.revokeObjectURL(url);
-        showToast('JSON rezervna kopija je preuzeta.', 'success');
+        showToast(`Preuzet backup fajl: ${filename}`, 'success');
       } catch (err) {
-        showToast('Greška prilikom izvoza JSON fajla.', 'error');
+        showToast('Greška prilikom kreiranja JSON backup fajla.', 'error');
       }
     }
 
-    function importJSON(event) {
-      const file = event.target.files?.[0];
+    function importProjectJson(file) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed || typeof parsed !== 'object') throw new Error('Neispravan format fajla.');
+          if (!parsed || typeof parsed !== 'object' || !parsed.zapisnik) {
+            throw new Error('Neispravan format backup fajla.');
+          }
           appState = {
             ...appState,
             ...parsed,
@@ -2003,96 +1829,143 @@
           updateHeaderStats();
           renderTabs();
           renderActiveSection();
-          showToast('Projekat je uspešno učitan iz JSON fajla!', 'success');
+          showToast('Izveštaj uspešno učitan iz JSON backup fajla.', 'success');
         } catch (err) {
-          showToast('Greška pri učitavanju JSON fajla: ' + err.message, 'error');
-        } finally {
-          event.target.value = '';
+          showToast('Greška pri učitavanju backup fajla.', 'error');
         }
       };
       reader.readAsText(file);
     }
 
-    /**
-     * RESET ALL DATA (WITH CUSTOM CONFIRMATION MODAL)
-     */
-    function confirmResetAll() {
-      showModal({
-        title: 'Brisanje svih podataka?',
-        message: 'Da li ste sigurni da želite da obrišete sve unete fotografije, podatke o lokaciji i zapisnik? Preporučujemo da prethodno sačuvate JSON kopiju.',
-        confirmText: 'Da, obriši sve',
-        cancelText: 'Odustani',
-        danger: true,
-        onConfirm: async () => {
-          appState.siteId = '';
-          appState.siteName = '';
-          appState.engineerName = '';
-          appState.photos = {};
-          Object.keys(appState.zapisnik).forEach(k => appState.zapisnik[k] = '');
-          SLIDE_DEFINITIONS.forEach(s => appState.enabledSlides[s.slideNum] = true);
+    function mergeProjectJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !parsed.zapisnik) {
+            throw new Error('Neispravan format backup fajla.');
+          }
+
+          let addedPhotosCount = 0;
+          let addedFieldsCount = 0;
+
+          // 1. Dopuni osnovne podatke naslovne strane ako su kod tebe prazni
+          ['siteId', 'siteName', 'engineerName'].forEach(field => {
+            if (!appState[field]?.trim() && parsed[field]?.trim()) {
+              appState[field] = parsed[field];
+              addedFieldsCount++;
+            }
+          });
+
+          // 2. Spoji fotografije — dodaj samo one koje kod tebe još ne postoje
+          const incomingPhotos = parsed.photos || {};
+          Object.keys(incomingPhotos).forEach(slotKey => {
+            const incoming = incomingPhotos[slotKey];
+            const existing = appState.photos[slotKey];
+            if (incoming && incoming.dataUrl && (!existing || !existing.dataUrl)) {
+              appState.photos[slotKey] = incoming;
+              addedPhotosCount++;
+            }
+          });
+
+          // 3. Dopuni prazna polja u Zapisniku o demontaži
+          const incomingZapisnik = parsed.zapisnik || {};
+          Object.keys(incomingZapisnik).forEach(zKey => {
+            if (!appState.zapisnik[zKey]?.trim() && incomingZapisnik[zKey]?.trim()) {
+              appState.zapisnik[zKey] = incomingZapisnik[zKey];
+              addedFieldsCount++;
+            }
+          });
+
           await saveStateToDB();
           updateHeaderStats();
           renderTabs();
           renderActiveSection();
-          showToast('Svi podaci su obrisani. Možete započeti novi sajt.', 'info');
+
+          if (addedPhotosCount > 0 || addedFieldsCount > 0) {
+            showToast(
+              `Uspešno spojeno: dodato ${addedPhotosCount} novih slika i ${addedFieldsCount} tekstualnih polja (tvoje postojeće slike su sačuvane).`,
+              'success',
+              5500
+            );
+          } else {
+            showToast('Nema novih slika ili praznih polja za dopunu iz izabranog fajla.', 'info', 4000);
+          }
+        } catch (err) {
+          showToast('Greška pri spajanju backup fajla.', 'error');
         }
-      });
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons({ root: modal });
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function confirmResetAll() {
+      appState = {
+        activeSection: 'cover',
+        siteId: '',
+        siteName: '',
+        reportDate: new Date().toISOString().slice(0, 10),
+        engineerName: '',
+        enabledSlides: SLIDE_DEFINITIONS.reduce((acc, s) => {
+          acc[s.slideNum] = true;
+          return acc;
+        }, {}),
+        photos: {},
+        zapisnik: {
+          izvrsnaJedinica: '',
+          nazivObjekta: '',
+          izvodjac: '',
+          ugovor: '',
+          datumDemontaze: '',
+          napomenaSaLokacije: '',
+          tipSistema: '',
+          invBrojKabineta: '',
+          invBrojSistema: '',
+          brojModula: '',
+          invBrojModula: '',
+          racunopolagacSistem: '',
+          lokacijaUredjaja: '',
+          tipBaterija: '',
+          brojBlokova12V: '',
+          invBrojBaterija: '',
+          racunopolagacBaterije: '',
+          lokacijaBaterija: '',
+          potpisTsIme: '',
+          potpisTsSig: '',
+          potpisIzvodjacIme: '',
+          potpisIzvodjacSig: ''
+        }
+      };
+      await saveStateToDB();
+      closeResetModal();
+      updateHeaderStats();
+      renderTabs();
+      renderActiveSection();
+      showToast('Svi podaci su resetovani.', 'info');
     }
 
     /**
-     * THEME TOGGLE (LIGHT / DARK)
+     * 12. THEME, TOASTS & UTILITIES
      */
-    function toggleTheme() {
-      const htmlEl = document.documentElement;
-      const isDark = htmlEl.classList.toggle('dark');
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem('telekom_app_theme', isDark ? 'dark' : 'light');
     }
 
-    /**
-     * CUSTOM MODAL & TOAST HELPERS (REPLACES NATIVE alert() AND confirm())
-     */
-    function showModal({ title, message, confirmText = 'U redu', cancelText = null, danger = false, onConfirm = null }) {
-      const overlay = document.getElementById('modal-overlay');
-      const titleEl = document.getElementById('modal-title');
-      const msgEl = document.getElementById('modal-message');
-      const actionsEl = document.getElementById('modal-actions');
-
-      titleEl.textContent = title;
-      msgEl.textContent = message;
-
-      actionsEl.innerHTML = '';
-
-      if (cancelText) {
-        const cancelBtn = document.createElement('button');
-        cancelBtn.className = 'px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
-        cancelBtn.textContent = cancelText;
-        cancelBtn.onclick = closeModal;
-        actionsEl.appendChild(cancelBtn);
-      }
-
-      const confirmBtn = document.createElement('button');
-      confirmBtn.className = `px-4 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition ${
-        danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-700 hover:bg-brand-800'
-      }`;
-      confirmBtn.textContent = confirmText;
-      confirmBtn.onclick = () => {
-        closeModal();
-        if (onConfirm) onConfirm();
-      };
-      actionsEl.appendChild(confirmBtn);
-
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-      lucide.createIcons({ root: overlay });
-    }
-
-    function closeModal() {
-      const overlay = document.getElementById('modal-overlay');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-    }
-
-    function showToast(message, type = 'info') {
+    function showToast(message, type = 'info', duration = 3200) {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       const colors = {
@@ -2100,14 +1973,14 @@
         error: 'bg-rose-700 text-white',
         info: 'bg-slate-800 text-white'
       };
-      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all duration-300 transform translate-y-0 opacity-100`;
+      toast.className = `${colors[type] || colors.info} max-w-sm px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all duration-300 transform translate-y-0 opacity-100`;
       toast.textContent = message;
       container.appendChild(toast);
 
       setTimeout(() => {
         toast.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      }, duration);
     }
 
     function escapeHtml(str) {
@@ -2124,20 +1997,17 @@
      * BOOTSTRAP APPLICATION ON LOAD
      */
     window.addEventListener('DOMContentLoaded', async () => {
-      // Restore saved theme
       const savedTheme = localStorage.getItem('telekom_app_theme');
       if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark');
       }
 
-      // Load saved project state from IndexedDB
       await loadStateFromDB();
 
-      // Render UI
       updateHeaderStats();
       renderTabs();
       renderActiveSection();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     });
   </script>
 </body>
