@@ -152,18 +152,18 @@
           </div>
         </div>
 
-        <!-- Primary Action Buttons -->
-        <div class="flex items-center justify-between sm:justify-end gap-1 sm:gap-2 w-full sm:w-auto">
+        <!-- Primary Action Buttons (Komforni dugmići + horizontalni scroll na uskim ekranima) -->
+        <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0">
           <!-- Left Utility Group -->
-          <div class="flex items-center gap-1 sm:gap-1.5">
+          <div class="flex items-center gap-1.5 shrink-0">
             <!-- Theme Toggle -->
             <button
               type="button"
               onclick="toggleDarkMode()"
               title="Promeni svetlu / tamnu temu"
-              class="p-1.5 sm:p-2 rounded-lg sm:rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition shrink-0"
+              class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition shrink-0"
             >
-              <i data-lucide="sun-moon" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+              <i data-lucide="sun-moon" class="w-4 h-4"></i>
             </button>
 
             <!-- Export JSON Backup -->
@@ -171,18 +171,18 @@
               type="button"
               onclick="exportProjectJson()"
               title="Sačuvaj rezervnu kopiju (.json)"
-              class="p-1.5 sm:px-2.5 sm:py-2 rounded-lg sm:rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition shrink-0"
+              class="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition shrink-0"
             >
-              <i data-lucide="download" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500"></i>
+              <i data-lucide="download" class="w-4 h-4 text-slate-500"></i>
               <span class="hidden sm:inline">Backup</span>
             </button>
 
             <!-- Import JSON Backup -->
             <label
               title="Učitaj sačuvanu rezervnu kopiju (.json)"
-              class="p-1.5 sm:px-2.5 sm:py-2 rounded-lg sm:rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition shrink-0"
+              class="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition shrink-0"
             >
-              <i data-lucide="upload" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500"></i>
+              <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
               <span class="hidden sm:inline">Učitaj</span>
               <input type="file" accept=".json,application/json" class="hidden" onchange="importProjectJson(this.files[0]); this.value='';" />
             </label>
@@ -190,9 +190,9 @@
             <!-- Merge JSON Backup (Dopuni prazna polja iz koleginog fajla) -->
             <label
               title="Spoji sa koleginim backup fajlom (.json) — dopunjava samo tvoja prazna polja bez brisanja tvojih slika"
-              class="p-1.5 sm:px-2.5 sm:py-2 rounded-lg sm:rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-semibold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer transition shrink-0"
+              class="p-2 sm:px-3 sm:py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-semibold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer transition shrink-0"
             >
-              <i data-lucide="git-merge" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400"></i>
+              <i data-lucide="git-merge" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
               <span class="hidden sm:inline">Spoji</span>
               <input type="file" accept=".json,application/json" class="hidden" onchange="mergeProjectJson(this.files[0]); this.value='';" />
             </label>
@@ -202,22 +202,22 @@
               type="button"
               onclick="openResetModal()"
               title="Obriši sve podatke i započni novi izveštaj"
-              class="p-1.5 sm:p-2 rounded-lg sm:rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-400 transition shrink-0"
+              class="p-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-400 transition shrink-0"
             >
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             </button>
           </div>
 
           <!-- Right Export Group (PPTX + PDF) -->
-          <div class="flex items-center gap-1 sm:gap-2">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <!-- Export to PPTX CTA -->
             <button
               type="button"
               onclick="exportToPptx()"
               title="Preuzmi kao PowerPoint prezentaciju (.pptx)"
-              class="px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white text-[11px] sm:text-sm font-bold inline-flex items-center gap-1 sm:gap-1.5 shadow-sm transition shrink-0"
+              class="px-3 sm:px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition shrink-0"
             >
-              <i data-lucide="presentation" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+              <i data-lucide="presentation" class="w-4 h-4"></i>
               <span>PPTX</span>
             </button>
 
@@ -226,9 +226,9 @@
               type="button"
               onclick="exportToPdf()"
               title="Sačuvaj kao PDF dokument"
-              class="px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white text-[11px] sm:text-sm font-bold inline-flex items-center gap-1 sm:gap-1.5 shadow-sm transition shrink-0"
+              class="px-3 sm:px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition shrink-0"
             >
-              <i data-lucide="file-down" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+              <i data-lucide="file-down" class="w-4 h-4"></i>
               <span>PDF</span>
             </button>
           </div>
