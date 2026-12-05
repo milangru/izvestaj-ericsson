@@ -42,6 +42,9 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
+  <!-- PptxGenJS Library for Client-Side PowerPoint (.pptx) Generation -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
   <!-- Print & PDF A4 Landscape Styles -->
   <style>
     @media screen {
@@ -202,14 +205,26 @@
             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
           </button>
 
+          <!-- Export to PPTX CTA -->
+          <button
+            type="button"
+            onclick="exportToPptx()"
+            title="Preuzmi kao PowerPoint prezentaciju (.pptx)"
+            class="px-3 sm:px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition"
+          >
+            <i data-lucide="presentation" class="w-4 h-4"></i>
+            <span>PPTX</span>
+          </button>
+
           <!-- Export to PDF Primary CTA -->
           <button
             type="button"
             onclick="exportToPdf()"
-            class="px-3.5 sm:px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition"
+            title="Sačuvaj kao PDF dokument"
+            class="px-3 sm:px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition"
           >
             <i data-lucide="file-down" class="w-4 h-4"></i>
-            <span>Exportuj u PDF</span>
+            <span>PDF</span>
           </button>
         </div>
       </div>
@@ -702,9 +717,33 @@
             photos: saved.photos || {},
             zapisnik: { ...appState.zapisnik, ...(saved.zapisnik || {}) }
           };
+          sanitizeStateTextFields();
         }
       } catch (err) {
         // Fallback silently in sandboxed iframes without IndexedDB
+      }
+    }
+
+    function cleanCorruptedBase64Text(val) {
+      if (typeof val !== 'string') return '';
+      const trimmed = val.trim();
+      if (
+        trimmed.startsWith('data:image/') ||
+        (trimmed.length > 250 && /^[A-Za-z0-9+/=\s]+$/.test(trimmed))
+      ) {
+        return '';
+      }
+      return val;
+    }
+
+    function sanitizeStateTextFields() {
+      ['siteId', 'siteName', 'reportDate', 'engineerName'].forEach(field => {
+        appState[field] = cleanCorruptedBase64Text(appState[field]);
+      });
+      if (appState.zapisnik && typeof appState.zapisnik === 'object') {
+        Object.keys(appState.zapisnik).forEach(key => {
+          appState.zapisnik[key] = cleanCorruptedBase64Text(appState.zapisnik[key]);
+        });
       }
     }
 
@@ -917,10 +956,12 @@
         progressText.textContent = `${uploadedCount} / ${TOTAL_SLOTS_COUNT} slika`;
       }
 
-      if (appState.siteId.trim()) {
-        const cleanId = appState.siteId.trim().replace(/[\\/:*?"<>|]/g, '_');
-        const cleanName = appState.siteName.trim().replace(/[\\/:*?"<>|]/g, '_');
-        document.title = `SLIKE SA ZAVRŠENE INSTALACIJE - ${cleanId}${cleanName ? ' - ' + cleanName : ''}`;
+      const cleanId = appState.siteId.trim().replace(/[\\/:*?"<>|]/g, '_');
+      const cleanName = appState.siteName.trim().replace(/[\\/:*?"<>|]/g, '_');
+      const prefix = [cleanId, cleanName].filter(Boolean).join(' - ');
+
+      if (prefix) {
+        document.title = `${prefix} - SLIKE SA ZAVRŠENE INSTALACIJE`;
       } else {
         document.title = 'SLIKE SA ZAVRŠENE INSTALACIJE - Online Popunjavanje & PDF';
       }
@@ -1788,12 +1829,369 @@
     }
 
     /**
+     * 10B. POWERPOINT (.PPTX) GENERATION ENGINE (PPTXGENJS)
+     */
+    function getImageDimensions(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve({ w: img.width || 4, h: img.height || 3 });
+        img.onerror = () => resolve({ w: 4, h: 3 });
+        img.src = dataUrl;
+      });
+    }
+
+    async function exportToPptx() {
+      if (typeof PptxGenJS === 'undefined') {
+        showToast('Biblioteka za PPTX se još učitava ili nije dostupna offline. Proverite internet konekciju.', 'error', 4500);
+        return;
+      }
+
+      try {
+        showToast('Generišem PowerPoint (.pptx) prezentaciju, molimo sačekajte...', 'info', 4000);
+
+        const pptx = new PptxGenJS();
+        pptx.layout = 'LAYOUT_16x9'; // Standard 10.0 x 5.625 inches
+        pptx.author = appState.engineerName || 'Izvođač radova';
+        pptx.subject = 'Slike sa završene instalacije';
+        pptx.title = `SLIKE SA ZAVRŠENE INSTALACIJE - ${appState.siteId || 'siteID'}`;
+
+        const activeSlides = SLIDE_DEFINITIONS.filter(s => appState.enabledSlides[s.slideNum]);
+        const siteIdText = appState.siteId.trim() || '________________';
+        const siteNameText = appState.siteName.trim() || '________________________';
+        const brandRed = 'BE123C';
+        const darkText = '0F172A';
+        const mutedText = '475569';
+        const borderGray = 'CBD5E1';
+        const lightBg = 'F8FAFC';
+
+        for (let idx = 0; idx < activeSlides.length; idx++) {
+          const slideDef = activeSlides[idx];
+          const slide = pptx.addSlide();
+          const pageBadge = `Slajd ${idx + 1} / ${activeSlides.length}`;
+
+          // 1. COVER SLIDE (10.0 x 5.625 in)
+          if (slideDef.type === 'cover') {
+            slide.background = { color: 'FFF1F2' };
+
+            slide.addShape(pptx.ShapeType.rect, {
+              x: 0.65, y: 0.6, w: 8.7, h: 4.425,
+              fill: { color: 'FFFFFF' },
+              line: { color: brandRed, width: 2 }
+            });
+
+            slide.addText('TEHNIČKA DOKUMENTACIJA INSTALACIJE', {
+              x: 0.9, y: 0.95, w: 8.2, h: 0.38,
+              align: 'center', fontFace: 'Arial', fontSize: 11, bold: true, color: brandRed
+            });
+
+            slide.addText('SLIKE SA ZAVRŠENE INSTALACIJE', {
+              x: 0.9, y: 1.45, w: 8.2, h: 0.85,
+              align: 'center', fontFace: 'Arial', fontSize: 25, bold: true, color: darkText
+            });
+
+            slide.addShape(pptx.ShapeType.line, {
+              x: 1.2, y: 2.5, w: 7.6, h: 0,
+              line: { color: borderGray, width: 1.1 }
+            });
+
+            slide.addText([
+              { text: 'Site ID: ', options: { bold: true, color: darkText } },
+              { text: `${siteIdText}      `, options: { bold: true, color: brandRed } },
+              { text: 'Site Name: ', options: { bold: true, color: darkText } },
+              { text: siteNameText, options: { bold: true, color: brandRed } }
+            ], {
+              x: 1.0, y: 2.68, w: 8.0, h: 0.55,
+              align: 'center', fontFace: 'Arial', fontSize: 15
+            });
+
+            slide.addShape(pptx.ShapeType.line, {
+              x: 1.2, y: 3.4, w: 7.6, h: 0,
+              line: { color: borderGray, width: 1.1 }
+            });
+
+            slide.addText(`Datum: ${appState.reportDate || '—'}`, {
+              x: 1.2, y: 3.72, w: 3.7, h: 0.38,
+              align: 'left', fontFace: 'Arial', fontSize: 10.5, color: mutedText
+            });
+
+            slide.addText(`Inženjer / Izvođač: ${appState.engineerName || '—'}`, {
+              x: 5.1, y: 3.72, w: 3.7, h: 0.38,
+              align: 'right', fontFace: 'Arial', fontSize: 10.5, color: mutedText
+            });
+            continue;
+          }
+
+          // COMMON HEADER FOR CONTENT SLIDES (10.0 in width)
+          slide.addText(slideDef.title, {
+            x: 0.35, y: 0.16, w: 6.1, h: 0.34,
+            fontFace: 'Arial', fontSize: 12.5, bold: true, color: darkText
+          });
+
+          slide.addText(`Site ID: ${siteIdText} | ${siteNameText} • ${pageBadge}`, {
+            x: 6.3, y: 0.18, w: 3.35, h: 0.3,
+            align: 'right', fontFace: 'Arial', fontSize: 8.5, bold: true, color: mutedText
+          });
+
+          slide.addShape(pptx.ShapeType.line, {
+            x: 0.35, y: 0.54, w: 9.3, h: 0,
+            line: { color: brandRed, width: 1.6 }
+          });
+
+          // 2. PHOTO GRID SLIDES
+          if (slideDef.type === 'photos') {
+            const cols = slideDef.gridCols === 2 ? 2 : 3;
+            const rows = Math.ceil(slideDef.slots.length / cols);
+            const marginX = 0.35;
+            const startY = 0.65;
+            const availW = 10.0 - marginX * 2;
+            const availH = 5.625 - startY - 0.22;
+            const gapX = 0.16;
+            const gapY = 0.15;
+            const cardW = (availW - gapX * (cols - 1)) / cols;
+            const cardH = (availH - gapY * (rows - 1)) / rows;
+            const captionH = 0.46;
+            const imgBoxH = cardH - captionH;
+
+            for (let sIdx = 0; sIdx < slideDef.slots.length; sIdx++) {
+              const slot = slideDef.slots[sIdx];
+              const col = sIdx % cols;
+              const row = Math.floor(sIdx / cols);
+              const x = marginX + col * (cardW + gapX);
+              const y = startY + row * (cardH + gapY);
+
+              // Card border
+              slide.addShape(pptx.ShapeType.rect, {
+                x, y, w: cardW, h: cardH,
+                fill: { color: 'FFFFFF' },
+                line: { color: borderGray, width: 0.9 }
+              });
+
+              // Image background area
+              slide.addShape(pptx.ShapeType.rect, {
+                x: x + 0.015, y: y + 0.015, w: cardW - 0.03, h: imgBoxH - 0.015,
+                fill: { color: lightBg },
+                line: { color: lightBg, width: 0 }
+              });
+
+              const photo = appState.photos[slot.key];
+              if (photo && photo.dataUrl) {
+                const dims = await getImageDimensions(photo.dataUrl);
+                const maxW = cardW - 0.08;
+                const maxH = imgBoxH - 0.08;
+                const ratio = Math.min(maxW / dims.w, maxH / dims.h);
+                const drawW = dims.w * ratio;
+                const drawH = dims.h * ratio;
+                const drawX = x + (cardW - drawW) / 2;
+                const drawY = y + (imgBoxH - drawH) / 2;
+
+                slide.addImage({
+                  data: photo.dataUrl,
+                  x: drawX,
+                  y: drawY,
+                  w: drawW,
+                  h: drawH
+                });
+              } else {
+                slide.addText('Nije priložena fotografija', {
+                  x, y, w: cardW, h: imgBoxH,
+                  align: 'center', valign: 'middle',
+                  fontFace: 'Arial', fontSize: 8.5, color: '94A3B8'
+                });
+              }
+
+              // Caption divider line
+              slide.addShape(pptx.ShapeType.line, {
+                x, y: y + imgBoxH, w: cardW, h: 0,
+                line: { color: 'E2E8F0', width: 0.65 }
+              });
+
+              // Caption text
+              slide.addText([
+                { text: `${slot.num} `, options: { bold: true, color: brandRed } },
+                { text: slot.label, options: { bold: true, color: darkText } }
+              ], {
+                x: x + 0.06,
+                y: y + imgBoxH + 0.02,
+                w: cardW - 0.12,
+                h: captionH - 0.04,
+                valign: 'middle',
+                fontFace: 'Arial',
+                fontSize: 7.2,
+                margin: 0
+              });
+            }
+            continue;
+          }
+
+          // 3. ZAPISNIK SLIDE 1 (OPŠTI PODACI + ISPRAVLJAČKI SISTEM)
+          if (slideDef.type === 'zapisnik_1') {
+            const z = appState.zapisnik;
+            const makeRow = (lbl, zad, val) => [
+              { text: lbl, options: { bold: true, color: darkText } },
+              { text: zad, options: { bold: true, align: 'center', color: zad === 'TS' ? '0369A1' : 'B45309' } },
+              { text: val || '', options: { color: darkText } }
+            ];
+
+            slide.addText('OPŠTI PODACI', {
+              x: 0.35, y: 0.62, w: 9.3, h: 0.24,
+              fontFace: 'Arial', fontSize: 9, bold: true, color: brandRed
+            });
+
+            const rows1 = [
+              [
+                { text: 'Opis stavke', options: { bold: true, fill: { color: 'F1F5F9' }, color: darkText } },
+                { text: 'ZADUŽ.', options: { bold: true, align: 'center', fill: { color: 'F1F5F9' }, color: darkText } },
+                { text: 'Podatak', options: { bold: true, fill: { color: 'F1F5F9' }, color: darkText } }
+              ],
+              makeRow('Izvršna jedinica', 'IZVOĐAČ', z.izvrsnaJedinica),
+              makeRow('Naziv objekta', 'IZVOĐAČ', z.nazivObjekta),
+              makeRow('Izvođač', 'IZVOĐAČ', z.izvodjac),
+              makeRow('Ugovor', 'IZVOĐAČ', z.ugovor),
+              makeRow('Datum demontaže i preuzimanja', 'IZVOĐAČ', z.datumDemontaze),
+              makeRow('NAPOMENA SA LOKACIJE:', 'IZVOĐAČ', z.napomenaSaLokacije)
+            ];
+
+            slide.addTable(rows1, {
+              x: 0.35, y: 0.88, w: 9.3,
+              colW: [3.9, 1.15, 4.25],
+              rowH: 0.25,
+              fontFace: 'Arial',
+              fontSize: 8,
+              border: { type: 'solid', color: '94A3B8', pt: 0.65 },
+              valign: 'middle'
+            });
+
+            slide.addText('PODACI O DEMONTIRANOM ISPRAVLJAČKOM SISTEMU', {
+              x: 0.35, y: 2.82, w: 9.3, h: 0.24,
+              fontFace: 'Arial', fontSize: 9, bold: true, color: brandRed
+            });
+
+            const rows2 = [
+              [
+                { text: 'Opis stavke', options: { bold: true, fill: { color: 'F1F5F9' }, color: darkText } },
+                { text: 'ZADUŽ.', options: { bold: true, align: 'center', fill: { color: 'F1F5F9' }, color: darkText } },
+                { text: 'Podatak', options: { bold: true, fill: { color: 'F1F5F9' }, color: darkText } }
+              ],
+              makeRow('Tip/Proizvođač demontiranog sistema', 'IZVOĐAČ', z.tipSistema),
+              makeRow('Inventarni broj demontiranog kabineta', 'TS', z.invBrojKabineta),
+              makeRow('Inventarni broj demontiranog sistema', 'TS', z.invBrojSistema),
+              makeRow('Broj demontiranih ispravljačkih modula', 'IZVOĐAČ', z.brojModula),
+              makeRow('Inventarni broj demontiranih ispravljačkih modula', 'TS', z.invBrojModula),
+              makeRow('Računopolagač', 'TS', z.racunopolagacSistem),
+              makeRow('Lokacija demontiranog uređaja', 'IZVOĐAČ', z.lokacijaUredjaja)
+            ];
+
+            slide.addTable(rows2, {
+              x: 0.35, y: 3.08, w: 9.3,
+              colW: [3.9, 1.15, 4.25],
+              rowH: 0.26,
+              fontFace: 'Arial',
+              fontSize: 8,
+              border: { type: 'solid', color: '94A3B8', pt: 0.65 },
+              valign: 'middle'
+            });
+            continue;
+          }
+
+          // 4. ZAPISNIK SLIDE 2 (BATERIJE + POTPISI)
+          if (slideDef.type === 'zapisnik_2') {
+            const z = appState.zapisnik;
+            const makeRow = (lbl, zad, val) => [
+              { text: lbl, options: { bold: true, color: darkText } },
+              { text: zad, options: { bold: true, align: 'center', color: zad === 'TS' ? '0369A1' : 'B45309' } },
+              { text: val || '', options: { color: darkText } }
+            ];
+
+            slide.addText('PODACI O DEMONTIRANIM AKUMULATORSKIM BATERIJAMA', {
+              x: 0.35, y: 0.72, w: 9.3, h: 0.28,
+              fontFace: 'Arial', fontSize: 9.5, bold: true, color: brandRed
+            });
+
+            const rowsBat = [
+              [
+                { text: 'Opis stavke', options: { bold: true, fill: { color: 'F1F5F9' }, color: darkText } },
+                { text: 'ZADUŽ.', options: { bold: true, align: 'center', fill: { color: 'F1F5F9' }, color: darkText } },
+                { text: 'Podatak', options: { bold: true, fill: { color: 'F1F5F9' }, color: darkText } }
+              ],
+              makeRow('Tip/Proizvođač demontiranih baterija', 'IZVOĐAČ', z.tipBaterija),
+              makeRow('Broj demontiranih blokova 12V', 'IZVOĐAČ', z.brojBlokova12V),
+              makeRow('Inventarni broj demontiranih baterija', 'TS', z.invBrojBaterija),
+              makeRow('Računopolagač', 'TS', z.racunopolagacBaterije),
+              makeRow('Lokacija demontiranih baterija', 'IZVOĐAČ', z.lokacijaBaterija)
+            ];
+
+            slide.addTable(rowsBat, {
+              x: 0.35, y: 1.04, w: 9.3,
+              colW: [3.9, 1.15, 4.25],
+              rowH: 0.34,
+              fontFace: 'Arial',
+              fontSize: 8.5,
+              border: { type: 'solid', color: '94A3B8', pt: 0.65 },
+              valign: 'middle'
+            });
+
+            // Signature Box Left: TELEKOM SRBIJA
+            slide.addShape(pptx.ShapeType.rect, {
+              x: 0.35, y: 3.45, w: 4.4, h: 1.75,
+              fill: { color: lightBg },
+              line: { color: borderGray, width: 0.9 }
+            });
+            slide.addText('TELEKOM SRBIJA:', {
+              x: 0.55, y: 3.58, w: 4.0, h: 0.3,
+              fontFace: 'Arial', fontSize: 9.5, bold: true, color: darkText
+            });
+            slide.addText(`Ime i prezime: ${z.potpisTsIme || '_____________________'}`, {
+              x: 0.55, y: 4.0, w: 4.0, h: 0.3,
+              fontFace: 'Arial', fontSize: 9, color: darkText
+            });
+            slide.addText(`Potpis: ${z.potpisTsSig || '_____________________________'}`, {
+              x: 0.55, y: 4.48, w: 4.0, h: 0.3,
+              fontFace: 'Arial', fontSize: 9, color: darkText
+            });
+
+            // Signature Box Right: IZVOĐAČ
+            slide.addShape(pptx.ShapeType.rect, {
+              x: 5.25, y: 3.45, w: 4.4, h: 1.75,
+              fill: { color: lightBg },
+              line: { color: borderGray, width: 0.9 }
+            });
+            slide.addText('IZVOĐAČ:', {
+              x: 5.45, y: 3.58, w: 4.0, h: 0.3,
+              fontFace: 'Arial', fontSize: 9.5, bold: true, color: darkText
+            });
+            slide.addText(`Ime i prezime: ${z.potpisIzvodjacIme || '_____________________'}`, {
+              x: 5.45, y: 4.0, w: 4.0, h: 0.3,
+              fontFace: 'Arial', fontSize: 9, color: darkText
+            });
+            slide.addText(`Potpis: ${z.potpisIzvodjacSig || '_____________________________'}`, {
+              x: 5.45, y: 4.48, w: 4.0, h: 0.3,
+              fontFace: 'Arial', fontSize: 9, color: darkText
+            });
+          }
+        }
+
+        const cleanId = appState.siteId.trim().replace(/[\\/:*?"<>|]/g, '_');
+        const cleanName = appState.siteName.trim().replace(/[\\/:*?"<>|]/g, '_');
+        const prefix = [cleanId, cleanName].filter(Boolean).join(' - ') || 'siteID';
+        const fileName = `${prefix} - SLIKE SA ZAVRŠENE INSTALACIJE.pptx`;
+
+        await pptx.writeFile({ fileName });
+        showToast(`PowerPoint prezentacija preuzeta: ${fileName}`, 'success', 4500);
+      } catch (err) {
+        console.error(err);
+        showToast('Greška prilikom generisanja PPTX fajla.', 'error');
+      }
+    }
+
+    /**
      * 11. JSON BACKUP EXPORT / IMPORT & RESET MODAL
      */
     function exportProjectJson() {
       try {
-        const cleanId = (appState.siteId.trim() || 'siteID').replace(/[\\/:*?"<>|]/g, '_');
-        const filename = `SLIKE_INSTALACIJA_${cleanId}_${new Date().toISOString().slice(0, 10)}.json`;
+        const cleanId = appState.siteId.trim().replace(/[\\/:*?"<>|]/g, '_');
+        const cleanName = appState.siteName.trim().replace(/[\\/:*?"<>|]/g, '_');
+        const prefix = [cleanId, cleanName].filter(Boolean).join(' - ') || 'siteID';
+        const filename = `${prefix} - SLIKE SA ZAVRŠENE INSTALACIJE_${new Date().toISOString().slice(0, 10)}.json`;
         const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1825,6 +2223,7 @@
             photos: parsed.photos || {},
             zapisnik: { ...appState.zapisnik, ...(parsed.zapisnik || {}) }
           };
+          sanitizeStateTextFields();
           await saveStateToDB();
           updateHeaderStats();
           renderTabs();
@@ -1852,8 +2251,9 @@
 
           // 1. Dopuni osnovne podatke naslovne strane ako su kod tebe prazni
           ['siteId', 'siteName', 'engineerName'].forEach(field => {
-            if (!appState[field]?.trim() && parsed[field]?.trim()) {
-              appState[field] = parsed[field];
+            const incomingVal = cleanCorruptedBase64Text(parsed[field]);
+            if (!appState[field]?.trim() && incomingVal?.trim()) {
+              appState[field] = incomingVal;
               addedFieldsCount++;
             }
           });
@@ -1871,6 +2271,62 @@
 
           // 3. Dopuni prazna polja u Zapisniku o demontaži
           const incomingZapisnik = parsed.zapisnik || {};
+          Object.keys(incomingZapisnik).forEach(zKey => {
+            const incomingZVal = cleanCorruptedBase64Text(incomingZapisnik[zKey]);
+            if (!appState.zapisnik[zKey]?.trim() && incomingZVal?.trim()) {
+              appState.zapisnik[zKey] = incomingZVal;
+              addedFieldsCount++;
+            }
+          });
+
+          sanitizeStateTextFields();
+          await saveStateToDB();
+          updateHeaderStats();
+          renderTabs();
+          renderActiveSection();
+          showToast('Izveštaj uspešno učitan iz JSON backup fajla.', 'success');
+        } catch (err) {
+          showToast('Greška pri učitavanju backup fajla.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function mergeProjectJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !parsed.zapisnik) {
+            throw new Error('Neispravan format backup fajla.');
+          }
+
+          let addedPhotosCount = 0;
+          let addedFieldsCount = 0;
+
+          // 1. Dopuni osnovne podatke naslovne strane ako su kod tebe prazni
+          ['siteId', 'siteName', 'engineerName'].forEach(field => {
+            const cleanVal = sanitizeTextValue(parsed[field]);
+            if (!appState[field]?.trim() && cleanVal.trim()) {
+              appState[field] = cleanVal;
+              addedFieldsCount++;
+            }
+          });
+
+          // 2. Spoji fotografije — dodaj samo one koje kod tebe još ne postoje
+          const incomingPhotos = parsed.photos || {};
+          Object.keys(incomingPhotos).forEach(slotKey => {
+            const incoming = incomingPhotos[slotKey];
+            const existing = appState.photos[slotKey];
+            if (incoming && incoming.dataUrl && (!existing || !existing.dataUrl)) {
+              appState.photos[slotKey] = incoming;
+              addedPhotosCount++;
+            }
+          });
+
+          // 3. Dopuni prazna polja u Zapisniku o demontaži
+          const incomingZapisnik = sanitizeTextFields(parsed.zapisnik || {});
           Object.keys(incomingZapisnik).forEach(zKey => {
             if (!appState.zapisnik[zKey]?.trim() && incomingZapisnik[zKey]?.trim()) {
               appState.zapisnik[zKey] = incomingZapisnik[zKey];
