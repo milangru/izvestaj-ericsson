@@ -1009,38 +1009,61 @@
     }
 
     function renderTabs() {
-      const container = document.getElementById('section-tabs');
-      container.innerHTML = SECTIONS.map(sec => {
-        const isActive = appState.activeSection === sec.id;
-        const stats = getSectionPhotoCount(sec.id);
-        const badgeHtml = stats.total > 0
-          ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full font-bold ${
-              isActive
-                ? 'bg-white/20 text-white'
-                : stats.filled === stats.total && stats.total > 0
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
-                  : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-            }">${stats.filled}/${stats.total}</span>`
-          : '';
+        const container = document.getElementById('section-tabs');
+        const prevScroll = container.scrollLeft;
 
-        return `
-          <button
-            onclick="setActiveSection('${sec.id}')"
-            class="shrink-0 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition ${
-              isActive
-                ? 'bg-brand-700 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
-            }"
-          >
-            <i data-lucide="${sec.icon}" class="w-4 h-4"></i>
-            <span class="hidden lg:inline">${sec.title}</span>
-            <span class="lg:hidden">${sec.shortTitle}</span>
-            ${badgeHtml}
-          </button>
-        `;
-      }).join('');
-      if (window.lucide) lucide.createIcons({ root: container });
-    }
+        container.innerHTML = SECTIONS.map(sec => {
+            const isActive = appState.activeSection === sec.id;
+            const stats = getSectionPhotoCount(sec.id);
+            const badgeHtml = stats.total > 0
+            ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full font-bold ${
+                isActive
+                    ? 'bg-white/20 text-white'
+                    : stats.filled === stats.total && stats.total > 0
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+                    : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                }">${stats.filled}/${stats.total}</span>`
+            : '';
+
+            return `
+            <button
+                onclick="setActiveSection('${sec.id}')"
+                data-tab-id="${sec.id}"
+                ${isActive ? 'data-active="true" aria-current="page"' : ''}
+                class="shrink-0 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition ${
+                isActive
+                    ? 'bg-brand-700 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                }"
+            >
+                <i data-lucide="${sec.icon}" class="w-4 h-4"></i>
+                <span class="hidden lg:inline">${sec.title}</span>
+                <span class="lg:hidden">${sec.shortTitle}</span>
+                ${badgeHtml}
+            </button>
+    `;
+  }).join('');
+  if (window.lucide) lucide.createIcons({ root: container });
+
+  container.scrollLeft = prevScroll;
+  centerActiveTab(true);
+}
+
+function centerActiveTab(smooth) {
+  const container = document.getElementById('section-tabs');
+  if (!container) return;
+  const active = container.querySelector('[data-active="true"]');
+  if (!active) return;
+
+  const c = container.getBoundingClientRect();
+  const a = active.getBoundingClientRect();
+  const target = container.scrollLeft + (a.left - c.left) - (c.width - a.width) / 2;
+
+  container.scrollTo({
+    left: Math.max(0, target),
+    behavior: smooth ? 'smooth' : 'auto'
+  });
+}
 
     function renderActiveSection() {
       const container = document.getElementById('section-content');
@@ -1859,7 +1882,7 @@
         showToast('Generišem PowerPoint (.pptx) prezentaciju, molimo sačekajte...', 'info', 4000);
 
         const pptx = new PptxGenJS();
-        pptx.layout = 'LAYOUT_16x9'; // Standard 10.0 x 5.625 inches
+        pptx.layout = 'LAYOUT_16x9';
         pptx.author = appState.engineerName || 'Izvođač radova';
         pptx.subject = 'Slike sa završene instalacije';
         pptx.title = `SLIKE SA ZAVRŠENE INSTALACIJE - ${appState.siteId || 'siteID'}`;
@@ -1878,7 +1901,6 @@
           const slide = pptx.addSlide();
           const pageBadge = `Slajd ${idx + 1} / ${activeSlides.length}`;
 
-          // 1. COVER SLIDE (10.0 x 5.625 in)
           if (slideDef.type === 'cover') {
             slide.background = { color: 'FFF1F2' };
 
@@ -1930,7 +1952,6 @@
             continue;
           }
 
-          // COMMON HEADER FOR CONTENT SLIDES (10.0 in width)
           slide.addText(slideDef.title, {
             x: 0.35, y: 0.16, w: 6.1, h: 0.34,
             fontFace: 'Arial', fontSize: 12.5, bold: true, color: darkText
@@ -1946,7 +1967,6 @@
             line: { color: brandRed, width: 1.6 }
           });
 
-          // 2. PHOTO GRID SLIDES
           if (slideDef.type === 'photos') {
             const cols = slideDef.gridCols === 2 ? 2 : 3;
             const rows = Math.ceil(slideDef.slots.length / cols);
@@ -1968,14 +1988,12 @@
               const x = marginX + col * (cardW + gapX);
               const y = startY + row * (cardH + gapY);
 
-              // Card border
               slide.addShape(pptx.ShapeType.rect, {
                 x, y, w: cardW, h: cardH,
                 fill: { color: 'FFFFFF' },
                 line: { color: borderGray, width: 0.9 }
               });
 
-              // Image background area
               slide.addShape(pptx.ShapeType.rect, {
                 x: x + 0.015, y: y + 0.015, w: cardW - 0.03, h: imgBoxH - 0.015,
                 fill: { color: lightBg },
@@ -2008,13 +2026,11 @@
                 });
               }
 
-              // Caption divider line
               slide.addShape(pptx.ShapeType.line, {
                 x, y: y + imgBoxH, w: cardW, h: 0,
                 line: { color: 'E2E8F0', width: 0.65 }
               });
 
-              // Caption text
               slide.addText([
                 { text: `${slot.num} `, options: { bold: true, color: brandRed } },
                 { text: slot.label, options: { bold: true, color: darkText } }
@@ -2032,7 +2048,6 @@
             continue;
           }
 
-          // 3. ZAPISNIK SLIDE 1 (OPŠTI PODACI + ISPRAVLJAČKI SISTEM)
           if (slideDef.type === 'zapisnik_1') {
             const z = appState.zapisnik;
             const makeRow = (lbl, zad, val) => [
@@ -2102,7 +2117,6 @@
             continue;
           }
 
-          // 4. ZAPISNIK SLIDE 2 (BATERIJE + POTPISI)
           if (slideDef.type === 'zapisnik_2') {
             const z = appState.zapisnik;
             const makeRow = (lbl, zad, val) => [
@@ -2139,7 +2153,6 @@
               valign: 'middle'
             });
 
-            // Signature Box Left: TELEKOM SRBIJA
             slide.addShape(pptx.ShapeType.rect, {
               x: 0.35, y: 3.45, w: 4.4, h: 1.75,
               fill: { color: lightBg },
@@ -2158,7 +2171,6 @@
               fontFace: 'Arial', fontSize: 9, color: darkText
             });
 
-            // Signature Box Right: IZVOĐAČ
             slide.addShape(pptx.ShapeType.rect, {
               x: 5.25, y: 3.45, w: 4.4, h: 1.75,
               fill: { color: lightBg },
@@ -2260,63 +2272,7 @@
 
           // 1. Dopuni osnovne podatke naslovne strane ako su kod tebe prazni
           ['siteId', 'siteName', 'engineerName'].forEach(field => {
-            const incomingVal = cleanCorruptedBase64Text(parsed[field]);
-            if (!appState[field]?.trim() && incomingVal?.trim()) {
-              appState[field] = incomingVal;
-              addedFieldsCount++;
-            }
-          });
-
-          // 2. Spoji fotografije — dodaj samo one koje kod tebe još ne postoje
-          const incomingPhotos = parsed.photos || {};
-          Object.keys(incomingPhotos).forEach(slotKey => {
-            const incoming = incomingPhotos[slotKey];
-            const existing = appState.photos[slotKey];
-            if (incoming && incoming.dataUrl && (!existing || !existing.dataUrl)) {
-              appState.photos[slotKey] = incoming;
-              addedPhotosCount++;
-            }
-          });
-
-          // 3. Dopuni prazna polja u Zapisniku o demontaži
-          const incomingZapisnik = parsed.zapisnik || {};
-          Object.keys(incomingZapisnik).forEach(zKey => {
-            const incomingZVal = cleanCorruptedBase64Text(incomingZapisnik[zKey]);
-            if (!appState.zapisnik[zKey]?.trim() && incomingZVal?.trim()) {
-              appState.zapisnik[zKey] = incomingZVal;
-              addedFieldsCount++;
-            }
-          });
-
-          sanitizeStateTextFields();
-          await saveStateToDB();
-          updateHeaderStats();
-          renderTabs();
-          renderActiveSection();
-          showToast('Izveštaj uspešno učitan iz JSON backup fajla.', 'success');
-        } catch (err) {
-          showToast('Greška pri učitavanju backup fajla.', 'error');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function mergeProjectJson(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (!parsed || typeof parsed !== 'object' || !parsed.zapisnik) {
-            throw new Error('Neispravan format backup fajla.');
-          }
-
-          let addedPhotosCount = 0;
-          let addedFieldsCount = 0;
-
-          // 1. Dopuni osnovne podatke naslovne strane ako su kod tebe prazni
-          ['siteId', 'siteName', 'engineerName'].forEach(field => {
-            const cleanVal = sanitizeTextValue(parsed[field]);
+            const cleanVal = cleanCorruptedBase64Text(parsed[field]);
             if (!appState[field]?.trim() && cleanVal.trim()) {
               appState[field] = cleanVal;
               addedFieldsCount++;
@@ -2335,7 +2291,9 @@
           });
 
           // 3. Dopuni prazna polja u Zapisniku o demontaži
-          const incomingZapisnik = sanitizeTextFields(parsed.zapisnik || {});
+          const incomingZapisnik = Object.fromEntries(
+            Object.entries(parsed.zapisnik || {}).map(([k, v]) => [k, cleanCorruptedBase64Text(v)])
+          );
           Object.keys(incomingZapisnik).forEach(zKey => {
             if (!appState.zapisnik[zKey]?.trim() && incomingZapisnik[zKey]?.trim()) {
               appState.zapisnik[zKey] = incomingZapisnik[zKey];
@@ -2473,6 +2431,14 @@
       renderTabs();
       renderActiveSection();
       if (window.lucide) lucide.createIcons();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => centerActiveTab(false));
+      }
+      let tabResizeTimer;
+      window.addEventListener('resize', () => {
+        clearTimeout(tabResizeTimer);
+        tabResizeTimer = setTimeout(() => centerActiveTab(false), 150);
+      });
     });
   </script>
   <script src="https://milangru.github.io/azimuth-maps/site-menu.js"></script>
