@@ -48,6 +48,9 @@
   <!-- PptxGenJS Library for Client-Side PowerPoint (.pptx) Generation -->
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 
+  <!-- JSZip Library for Client-Side ZIP Folder Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
   <!-- Print & PDF A4 Landscape Styles -->
   <style>
     @media screen {
@@ -211,8 +214,19 @@
             </button>
           </div>
 
-          <!-- Right Export Group (PPTX + PDF) -->
+          <!-- Right Export Group (ZIP + PPTX + PDF) -->
           <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <!-- Export Photos to ZIP CTA -->
+            <button
+              type="button"
+              onclick="exportPhotosZipByFolder()"
+              title="Preuzmi sve slike podeljene po folderima u jednom .zip fajlu"
+              class="px-3 sm:px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:scale-[0.99] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition shrink-0"
+            >
+              <i data-lucide="folder-archive" class="w-4 h-4"></i>
+              <span>ZIP</span>
+            </button>
+
             <!-- Export to PPTX CTA -->
             <button
               type="button"
@@ -2201,6 +2215,129 @@ function centerActiveTab(smooth) {
       } catch (err) {
         console.error(err);
         showToast('Greška prilikom generisanja PPTX fajla.', 'error');
+      }
+    }
+
+    /**
+     * 10C. ZIP ARCHIVE EXPORT BY FOLDER (JSZIP)
+     */
+    function getFolderForSlot(slide, slotNum) {
+      // 1. Sektor (#1 antene: 57–62)
+      if (slotNum >= 57 && slotNum <= 62) return '1. Sektor';
+      // 2. Sektor (#2 antene: 63–68)
+      if (slotNum >= 63 && slotNum <= 68) return '2. Sektor';
+      // 3. Sektor (#3 antene: 69–74)
+      if (slotNum >= 69 && slotNum <= 74) return '3. Sektor';
+      // 4. Sektor (#4 antene: 75–80)
+      if (slotNum >= 75 && slotNum <= 80) return '4. Sektor';
+
+      // Trasa (slajdovi 4–7: slotovi 10–20)
+      if (slide.section === 'trase' || (slotNum >= 10 && slotNum <= 20)) return 'Trasa';
+
+      // Kabinet (slajdovi 2–3: slotovi 1–9, plus lokacija/prostorija/RO.SP 81–85)
+      if (slide.section === 'kabinet' || (slotNum >= 1 && slotNum <= 9) || (slotNum >= 81 && slotNum <= 85)) {
+        return 'Kabinet';
+      }
+
+      // RRU jedinice (slajdovi 8–13: slotovi 21–56)
+      if (slide.section === 'rru' || (slotNum >= 21 && slotNum <= 56)) return 'RRU';
+
+      // Kran (slajd 19: slotovi 86–88)
+      if (slotNum >= 86 && slotNum <= 88) return 'Kran';
+
+      return 'Ostalo';
+    }
+
+    function sanitizeZipSegment(str, fallback = 'slika') {
+      const cleaned = String(str || '')
+        .replace(/[čć]/gi, 'c')
+        .replace(/š/gi, 's')
+        .replace(/ž/gi, 'z')
+        .replace(/đ/gi, 'dj')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .replace(/\s+/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+      return cleaned || fallback;
+    }
+
+    async function exportPhotosZipByFolder() {
+      if (typeof JSZip === 'undefined') {
+        showToast('JSZip biblioteka nije učitana. Proverite internet konekciju.', 'error', 4500);
+        return;
+      }
+
+      const zip = new JSZip();
+      let exportedCount = 0;
+
+      const folders = [
+        '1. Sektor',
+        '2. Sektor',
+        '3. Sektor',
+        '4. Sektor',
+        'Trasa',
+        'Kabinet',
+        'RRU',
+        'Kran'
+      ];
+      folders.forEach(f => zip.folder(f));
+
+      for (const slide of SLIDE_DEFINITIONS) {
+        if (slide.type !== 'photos' || !Array.isArray(slide.slots)) continue;
+
+        for (const slot of slide.slots) {
+          const photo = appState.photos[slot.key];
+          if (!photo || !photo.dataUrl) continue;
+
+          const match = String(photo.dataUrl).match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+          if (!match) continue;
+
+          const rawExt = match[1].toLowerCase();
+          const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
+          const base64Data = match[2];
+
+          const slotNum = parseInt(slot.num, 10) || 0;
+          const folderName = getFolderForSlot(slide, slotNum);
+          const paddedNum = String(slotNum).padStart(2, '0');
+          const shortLabel = sanitizeZipSegment(slot.label).slice(0, 65);
+          const fileName = `${paddedNum}_${shortLabel}.${ext}`;
+
+          zip.folder(folderName).file(fileName, base64Data, { base64: true });
+          exportedCount++;
+        }
+      }
+
+      if (exportedCount === 0) {
+        showToast('Nema unetih slika za ZIP export.', 'info');
+        return;
+      }
+
+      try {
+        showToast(`Pakujem ${exportedCount} slika u ZIP arhivu...`, 'info', 3500);
+        const blob = await zip.generateAsync({
+          type: 'blob',
+          compression: 'STORE'
+        });
+
+        const siteCode = sanitizeZipSegment(appState.siteId, 'siteID');
+        const dateStr = (appState.reportDate && /^\d{4}-\d{2}-\d{2}$/.test(appState.reportDate))
+          ? appState.reportDate
+          : new Date().toISOString().slice(0, 10);
+        const zipFilename = `${siteCode}-${dateStr}.zip`;
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = zipFilename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        showToast(`Preuzet ZIP (${exportedCount} slika): ${zipFilename}`, 'success', 4500);
+      } catch (err) {
+        console.error(err);
+        showToast('Greška prilikom kreiranja ZIP fajla.', 'error');
       }
     }
 
